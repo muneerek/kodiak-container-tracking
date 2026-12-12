@@ -7,7 +7,7 @@ if ($ValidateOnly) { 'Kodiak setup scripts loaded successfully.';return }
 if(-not $SmokeTest){Assert-Administrator}
 [Windows.Forms.Application]::EnableVisualStyles()
 $form=New-Object Windows.Forms.Form
-$form.Text='Kodiak - Installation and configuration';$form.Size=New-Object Drawing.Size(850,790)
+$form.Text='Kodiak - Installation and configuration';$form.Size=New-Object Drawing.Size(850,815)
 $form.MinimumSize=$form.Size;$form.StartPosition='CenterScreen';$form.Font=New-Object Drawing.Font('Segoe UI',10)
 $form.BackColor=[Drawing.Color]::FromArgb(245,248,251)
 $heading=New-Object Windows.Forms.Label
@@ -15,9 +15,11 @@ $heading.Text='Install Kodiak Container Tracking';$heading.Font=New-Object Drawi
 $heading.Location=New-Object Drawing.Point(25,20);$heading.Size=New-Object Drawing.Size(780,38);$form.Controls.Add($heading)
 $intro=New-Object Windows.Forms.Label
 $intro.Text='Choose a destination, connect PostgreSQL, and create your operations workspace.'
-$intro.Location=New-Object Drawing.Point(27,65);$intro.Size=New-Object Drawing.Size(780,28);$form.Controls.Add($intro)
+$intro.Location=New-Object Drawing.Point(27,95);$intro.Size=New-Object Drawing.Size(780,28);$form.Controls.Add($intro)
+$installMode=New-Object Windows.Forms.RadioButton;$installMode.Text='Install';$installMode.Location=New-Object Drawing.Point(28,65);$installMode.Size=New-Object Drawing.Size(120,26);$installMode.Checked=$true;$form.Controls.Add($installMode)
+$upgradeMode=New-Object Windows.Forms.RadioButton;$upgradeMode.Text='Upgrade';$upgradeMode.Location=New-Object Drawing.Point(165,65);$upgradeMode.Size=New-Object Drawing.Size(140,26);$form.Controls.Add($upgradeMode)
 $tabs=New-Object Windows.Forms.TabControl
-$tabs.Location=New-Object Drawing.Point(25,105);$tabs.Size=New-Object Drawing.Size(785,495);$form.Controls.Add($tabs)
+$tabs.Location=New-Object Drawing.Point(25,130);$tabs.Size=New-Object Drawing.Size(785,495);$form.Controls.Add($tabs)
 function New-Page([string]$Title) { $page=New-Object Windows.Forms.TabPage;$page.Text=$Title;$page.BackColor=[Drawing.Color]::White;$tabs.TabPages.Add($page);return $page }
 function Add-Label($Parent,[string]$Text,[int]$X,[int]$Y,[int]$Width=690) { $label=New-Object Windows.Forms.Label;$label.Text=$Text;$label.Location=New-Object Drawing.Point($X,$Y);$label.Size=New-Object Drawing.Size($Width,25);$Parent.Controls.Add($label);return $label }
 function Add-Text($Parent,[string]$Title,[int]$Y,[string]$Value='',[switch]$Password) {
@@ -165,15 +167,69 @@ $seed=New-Object Windows.Forms.CheckBox;$seed.Text='Add country and state/provin
 [void](Add-Label $adminPage 'No sample shipments, shippers or consignees will be added.' 25 320)
 [void](Add-Label $adminPage 'Connecting an existing database applies migrations. Back it up before continuing.' 25 356)
 [void](Add-Label $adminPage 'An existing compatible superadmin is retained; this setup never resets its password.' 25 392)
-$progressPage=New-Page '5. Progress'
+$upgradePage=New-Page 'Upgrade';$upgradePage.AutoScroll=$true
+[void](Add-Label $upgradePage 'Existing Kodiak installation folder' 22 16)
+$upgradeFolder=New-Object Windows.Forms.TextBox;$upgradeFolder.Location=New-Object Drawing.Point(25,43);$upgradeFolder.Size=New-Object Drawing.Size(510,28);$upgradeFolder.Text=$folder.Text;$upgradePage.Controls.Add($upgradeFolder)
+$upgradeBrowse=Add-Button $upgradePage 'Choose folder...' 550 40 165
+[void](Add-Label $upgradePage 'Backup folder (optional; defaults to <installation folder>.Backups)' 22 83)
+$backupFolder=New-Object Windows.Forms.TextBox;$backupFolder.Location=New-Object Drawing.Point(25,110);$backupFolder.Size=New-Object Drawing.Size(510,28);$upgradePage.Controls.Add($backupFolder)
+$backupBrowse=Add-Button $upgradePage 'Choose folder...' 550 107 165
+$upgradeSummary=Add-Label $upgradePage 'Choose your existing installation to load its database settings.' 25 153
+$changeConnection=New-Object Windows.Forms.CheckBox;$changeConnection.Text='Change database connection';$changeConnection.Location=New-Object Drawing.Point(25,186);$changeConnection.Size=New-Object Drawing.Size(360,26);$upgradePage.Controls.Add($changeConnection)
+$showUpgradeConnection=New-Object Windows.Forms.CheckBox;$showUpgradeConnection.Text='Show connection string';$showUpgradeConnection.Location=New-Object Drawing.Point(415,186);$showUpgradeConnection.Size=New-Object Drawing.Size(300,26);$upgradePage.Controls.Add($showUpgradeConnection)
+$showUpgradeConnection.Add_CheckedChanged({$upgradeConnection.UseSystemPasswordChar=-not $showUpgradeConnection.Checked})
+[void](Add-Label $upgradePage 'Connection string (credentials are hidden)' 22 220)
+$upgradeConnection=New-Object Windows.Forms.TextBox;$upgradeConnection.Location=New-Object Drawing.Point(25,247);$upgradeConnection.Size=New-Object Drawing.Size(690,28);$upgradeConnection.UseSystemPasswordChar=$true;$upgradeConnection.ReadOnly=$true;$upgradePage.Controls.Add($upgradeConnection)
+[void](Add-Label $upgradePage 'Application database' 22 287)
+$upgradeDatabase=New-Object Windows.Forms.ComboBox;$upgradeDatabase.Location=New-Object Drawing.Point(25,314);$upgradeDatabase.Size=New-Object Drawing.Size(450,28);$upgradeDatabase.DropDownStyle='DropDownList';$upgradeDatabase.Enabled=$false;$upgradePage.Controls.Add($upgradeDatabase)
+$listUpgradeDatabases=Add-Button $upgradePage 'Test and list databases' 490 311 225
+$advancedTools=New-Object Windows.Forms.CheckBox;$advancedTools.Text='Advanced: choose PostgreSQL backup tools';$advancedTools.Location=New-Object Drawing.Point(25,361);$advancedTools.Size=New-Object Drawing.Size(600,26);$upgradePage.Controls.Add($advancedTools)
+$dumpPath=New-Object Windows.Forms.TextBox;$dumpPath.Location=New-Object Drawing.Point(25,400);$dumpPath.Size=New-Object Drawing.Size(510,28);$dumpPath.Visible=$false;$upgradePage.Controls.Add($dumpPath)
+$dumpBrowse=Add-Button $upgradePage 'pg_dump.exe...' 550 397 165;$dumpBrowse.Visible=$false
+$advancedTools.Add_CheckedChanged({$dumpPath.Visible=$advancedTools.Checked;$dumpBrowse.Visible=$advancedTools.Checked})
+$dumpBrowse.Add_Click({$picker=New-Object Windows.Forms.OpenFileDialog;$picker.Filter='PostgreSQL backup tool|pg_dump.exe';if($picker.ShowDialog() -eq 'OK'){$dumpPath.Text=$picker.FileName};$picker.Dispose()})
+$upgradeButton=Add-Button $form 'Upgrade Kodiak' 565 645 245;$upgradeButton.Visible=$false
+$upgradeButton.BackColor=[Drawing.Color]::FromArgb(6,130,180);$upgradeButton.ForeColor=[Drawing.Color]::White
+$script:loadedUpgradeRoot='';$script:loadedUpgradeConnection=''
+function Load-UpgradeInstallation {
+    $script:loadedUpgradeRoot='';$script:loadedUpgradeConnection='';$upgradeConnection.Clear();$upgradeDatabase.Items.Clear()
+    $settings=Read-KodiakUpgradeSettings $upgradeFolder.Text.Trim()
+    $details=Invoke-SetupTask (Join-Path $PackageRoot 'Api\Kodiak.ContainerTracking.Api.exe') @{Action='connection-details';ConnectionString=$settings.ConnectionString}
+    $script:loadedUpgradeRoot=$settings.Root;$script:loadedUpgradeConnection=$settings.ConnectionString
+    $upgradeConnection.Text=$settings.ConnectionString;$changeConnection.Checked=$false
+    [void]$upgradeDatabase.Items.Add($details.database);$upgradeDatabase.SelectedIndex=0
+    $upgradeSummary.Text='Saved database: '+$details.host+':'+$details.port+' / '+$details.database+' (IIS: '+$settings.SiteName+')'
+}
+$upgradeFolder.Add_TextChanged({$script:loadedUpgradeRoot='';$script:loadedUpgradeConnection='';$upgradeConnection.Clear();$upgradeDatabase.Items.Clear();$upgradeSummary.Text='Choose a valid installation folder to load its database.'})
+$upgradeFolder.Add_Leave({if($upgradeMode.Checked -and -not $script:installing -and -not $script:loadedUpgradeRoot){try{Load-UpgradeInstallation}catch{$upgradeSummary.Text=$_.Exception.Message}}})
+$upgradeBrowse.Add_Click({$picker=New-Object Windows.Forms.FolderBrowserDialog;$picker.Description='Select the existing Kodiak installation';if($picker.ShowDialog() -eq 'OK'){$upgradeFolder.Text=$picker.SelectedPath;try{Load-UpgradeInstallation}catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Existing installation')|Out-Null}};$picker.Dispose()})
+$backupBrowse.Add_Click({$picker=New-Object Windows.Forms.FolderBrowserDialog;$picker.Description='Choose where upgrade backups will be saved';if($picker.ShowDialog() -eq 'OK'){$backupFolder.Text=$picker.SelectedPath};$picker.Dispose()})
+$changeConnection.Add_CheckedChanged({
+    $upgradeConnection.ReadOnly=-not $changeConnection.Checked;$upgradeDatabase.Enabled=$changeConnection.Checked
+    if(-not $changeConnection.Checked -and $script:loadedUpgradeConnection){$upgradeConnection.Text=$script:loadedUpgradeConnection;$upgradeDatabase.Items.Clear();$details=Invoke-SetupTask (Join-Path $PackageRoot 'Api\Kodiak.ContainerTracking.Api.exe') @{Action='connection-details';ConnectionString=$script:loadedUpgradeConnection};[void]$upgradeDatabase.Items.Add($details.database);$upgradeDatabase.SelectedIndex=0}
+})
+$upgradeConnection.Add_TextChanged({if($changeConnection.Checked){$upgradeDatabase.Items.Clear();$upgradeSummary.Text='Connection changed. Test and list databases, then select the target.'}})
+$listUpgradeDatabases.Add_Click({
+    try {
+        if(-not $script:loadedUpgradeRoot){Load-UpgradeInstallation}
+        $form.Enabled=$false
+        $exe=Join-Path $PackageRoot 'Api\Kodiak.ContainerTracking.Api.exe'
+        $result=Invoke-SetupTask $exe @{Action='list';ConnectionString=$upgradeConnection.Text}
+        $details=Invoke-SetupTask $exe @{Action='connection-details';ConnectionString=$upgradeConnection.Text}
+        $upgradeDatabase.Items.Clear();foreach($name in $result.databases){[void]$upgradeDatabase.Items.Add($name)}
+        if($upgradeDatabase.Items.Contains($details.database)){$upgradeDatabase.SelectedItem=$details.database}
+        $upgradeSummary.Text='Connection tested. Select an existing Kodiak application database.'
+    }catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Upgrade database')|Out-Null}finally{$form.Enabled=$true}
+})
+$progressPage=New-Page 'Progress'
 $progress=New-Object Windows.Forms.TextBox;$progress.Multiline=$true;$progress.ReadOnly=$true;$progress.ScrollBars='Vertical';$progress.Location=New-Object Drawing.Point(20,20);$progress.Size=New-Object Drawing.Size(730,410);$progressPage.Controls.Add($progress)
 $script:OnProgress={param($message) $progress.AppendText($message+[Environment]::NewLine);[Windows.Forms.Application]::DoEvents()}
-$back=Add-Button $form 'Back' 25 620 100
-$next=Add-Button $form 'Next' 135 620 100
-$installButton=Add-Button $form 'Install Kodiak' 565 620 245
+$back=Add-Button $form 'Back' 25 645 100
+$next=Add-Button $form 'Next' 135 645 100
+$installButton=Add-Button $form 'Install Kodiak' 565 645 245
 $installButton.BackColor=[Drawing.Color]::FromArgb(6,130,180);$installButton.ForeColor=[Drawing.Color]::White
-$openButton=Add-Button $form 'Open Kodiak' 565 665 245;$openButton.Enabled=$false
-$status=Add-Label $form 'Ready. Review all four configuration tabs, then choose Install Kodiak.' 25 675 520
+$openButton=Add-Button $form 'Open Kodiak' 565 690 245;$openButton.Enabled=$false
+$status=Add-Label $form 'Ready. Review all four configuration tabs, then choose Install Kodiak.' 25 700 520
 $script:installing=$false;$script:installedUrl=''
 $back.Add_Click({if($tabs.SelectedIndex -gt 0){$tabs.SelectedIndex--}})
 $next.Add_Click({if($tabs.SelectedIndex -lt 3){$tabs.SelectedIndex++}})
@@ -188,6 +244,50 @@ $updateAccess.Add_Click({
     }catch{[Windows.Forms.MessageBox]::Show($_.Exception.Message,'Update website access')|Out-Null}
     finally{$script:installing=$false;$form.Enabled=$true}
 })
+$allInstallPages=@($install,$dbPage,$sitePage,$adminPage)
+function Set-SetupMode {
+    if($script:installing){return}
+    $tabs.TabPages.Clear()
+    if($upgradeMode.Checked){
+        $tabs.TabPages.Add($upgradePage);$tabs.TabPages.Add($progressPage)
+        $heading.Text='Upgrade Kodiak Container Tracking';$intro.Text='Choose the existing installation, optional backup folder, and database.'
+        $installButton.Visible=$false;$upgradeButton.Visible=$true;$back.Visible=$false;$next.Visible=$false
+        $status.Text='Ready. Load an existing installation, then choose Upgrade Kodiak.'
+    }else{
+        foreach($page in $allInstallPages){$tabs.TabPages.Add($page)};$tabs.TabPages.Add($progressPage)
+        $heading.Text='Install Kodiak Container Tracking';$intro.Text='Choose a destination, connect PostgreSQL, and create your operations workspace.'
+        $installButton.Visible=$true;$upgradeButton.Visible=$false;$back.Visible=$true;$next.Visible=$true
+        $status.Text='Ready. Review the installation settings, then choose Install Kodiak.'
+    }
+    $tabs.SelectedIndex=0
+}
+$installMode.Add_CheckedChanged({if($installMode.Checked){Set-SetupMode}})
+$upgradeMode.Add_CheckedChanged({if($upgradeMode.Checked){Set-SetupMode}})
+$upgradeButton.Add_Click({
+    try {
+        if(-not $script:loadedUpgradeRoot){Load-UpgradeInstallation}
+        $targetConnection=''
+        if($changeConnection.Checked){
+            if(-not $upgradeDatabase.SelectedItem){throw 'Test the connection and select an existing application database.'}
+            $target=Invoke-SetupTask (Join-Path $PackageRoot 'Api\Kodiak.ContainerTracking.Api.exe') @{Action='select-database';ConnectionString=$upgradeConnection.Text;Database=[string]$upgradeDatabase.SelectedItem}
+            $targetConnection=$target.connectionString
+        }
+        $script:installing=$true;$installMode.Enabled=$false;$upgradeMode.Enabled=$false;$upgradeButton.Enabled=$false;$installButton.Enabled=$false;$back.Enabled=$false;$next.Enabled=$false;$updateAccess.Enabled=$false
+        foreach($page in @($install,$dbPage,$sitePage,$adminPage,$upgradePage)){$page.Enabled=$false}
+        $tabs.SelectedTab=$progressPage;$status.Text='Backup and upgrade in progress...'
+        $result=Upgrade-Kodiak -PackageRoot $PackageRoot -InstallPath $script:loadedUpgradeRoot -PgDumpPath $dumpPath.Text.Trim() -BackupDirectory $backupFolder.Text.Trim() -ConnectionString $targetConnection
+        $script:installedUrl=$result.Url;$openButton.Enabled=$true
+        $status.Text='Upgrade completed successfully.'
+        [Windows.Forms.MessageBox]::Show(('Upgrade completed. Backup ZIP: '+$result.Backup),'Kodiak upgrade')|Out-Null
+    } catch {
+        $status.Text='Upgrade did not complete. Review the progress log.'
+        $progress.AppendText('ERROR: '+$_.Exception.Message+[Environment]::NewLine)
+        [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Kodiak upgrade')|Out-Null
+    } finally {
+        $script:installing=$false
+        if(-not $script:installedUrl){$installMode.Enabled=$true;$upgradeMode.Enabled=$true;$upgradeButton.Enabled=$true;$installButton.Enabled=$true;$back.Enabled=$true;$next.Enabled=$true;$updateAccess.Enabled=$true;foreach($page in @($install,$dbPage,$sitePage,$adminPage,$upgradePage)){$page.Enabled=$true}}
+    }
+})
 $form.Add_FormClosing({param($sender,$e) if($script:installing){$e.Cancel=$true}})
 $installButton.Add_Click({
     try {
@@ -196,7 +296,7 @@ $installButton.Add_Click({
         $options.CreateDatabase=$create.Checked;$options.AdminName=$adminName.Text.Trim();$options.AdminPassword=$adminPass.Text;$options.SeedGeography=$seed.Checked;$options.AutoInstallPostgres=$autoPg.Checked
         $request=Get-DatabaseRequest
         if(-not $create.Checked){$answer=[Windows.Forms.MessageBox]::Show('Existing database: setup will apply migrations and add missing required records. Confirm you have a backup before proceeding.','Existing database','YesNo','Warning');if($answer -ne 'Yes'){return}}
-        $script:installing=$true;$installButton.Enabled=$false;$back.Enabled=$false;$next.Enabled=$false
+        $script:installing=$true;$installMode.Enabled=$false;$upgradeMode.Enabled=$false;$installButton.Enabled=$false;$back.Enabled=$false;$next.Enabled=$false
         foreach($page in @($install,$dbPage,$sitePage,$adminPage)){$page.Enabled=$false}
         $tabs.SelectedTab=$progressPage;$status.Text='Installation in progress...'
         $script:installedUrl=Install-Kodiak $PackageRoot $options $request
@@ -208,12 +308,17 @@ $installButton.Add_Click({
         [Windows.Forms.MessageBox]::Show($_.Exception.Message,'Kodiak setup') | Out-Null
     } finally {
         $script:installing=$false
-        if(-not $script:installedUrl){$installButton.Enabled=$true;$back.Enabled=$true;$next.Enabled=$true;foreach($page in @($install,$dbPage,$sitePage,$adminPage)){$page.Enabled=$true}}
+        if(-not $script:installedUrl){$installMode.Enabled=$true;$upgradeMode.Enabled=$true;$installButton.Enabled=$true;$back.Enabled=$true;$next.Enabled=$true;foreach($page in @($install,$dbPage,$sitePage,$adminPage)){$page.Enabled=$true}}
     }
 })
+Set-SetupMode
 Refresh-Servers
 if($SmokeTest){
-    if($tabs.TabPages.Count -ne 5){throw 'The setup wizard did not create all five pages.'}
+    if($tabs.TabPages.Count -ne 5 -or $tabs.TabPages.Contains($upgradePage)){throw 'Install mode must show only installation pages and progress.'}
+    $upgradeMode.Checked=$true
+    if($tabs.TabPages.Count -ne 2 -or $tabs.TabPages.Contains($dbPage) -or $tabs.TabPages.Contains($sitePage) -or $tabs.TabPages.Contains($adminPage)){throw 'Upgrade mode did not hide installation options.'}
+    if($upgradeConnection.ReadOnly -ne $true -or $upgradeDatabase.Enabled){throw 'Saved database should be retained by default.'}
+    $installMode.Checked=$true
     $state=Get-PostgresInstallState @(Get-LocalPostgresServers)
     if($state.Installed -and $autoPg.Checked){throw 'Automatic PostgreSQL installation remained enabled for an existing installation.'}
     $accessMode.SelectedIndex=1

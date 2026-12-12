@@ -1,12 +1,11 @@
-# Kodiak Windows Setup (first release)
+# Kodiak Windows Setup
 
 This folder builds `output /Kodiak-Setup.exe`, a single executable containing the
 published, self-contained .NET 10 API, compiled Vue website, and configuration
 wizard. The target does not need Node.js, npm, the .NET SDK, or the source code.
 
 Supported target: Windows x64 with Windows PowerShell 5.1, IIS, and PostgreSQL.
-Run setup as administrator. Initial scope is new installations and recovery of
-incomplete installations, not in-place upgrades of completed installations.
+Run setup as administrator. Supports new installations, recovery of incomplete installations, and upgrades of completed installations.
 
 ## Build
 
@@ -171,3 +170,87 @@ Before shipping, exercise the complete wizard in a disposable Windows VM:
 - office IPv4 bindings, public DNS/NAT, scoped firewall rules and existing-site access updates;
 - login, shipment creation, logo/file upload and document preview after install;
 - uninstall preserves database and uploaded files and other IIS sites.
+
+
+## Upgrade an existing installation (0.3.1)
+
+Build the latest source with Build-Installer.ps1 and run the resulting setup as administrator.
+Select **Upgrade** at the top. Only Upgrade and Progress pages are shown; install-only options are hidden. Choose the existing folder containing installed.json, optionally choose a local backup folder, and click **Upgrade Kodiak**. This action does not create a database, reset passwords, seed
+geography, reinstall IIS/PostgreSQL, or change bindings and firewall rules.
+
+PostgreSQL client tools pg_dump.exe and pg_restore.exe are required on the setup PC.
+They are discovered under Program Files/PostgreSQL or PATH; an explicit pg_dump.exe
+can be selected on Upgrade. Use tools matching the database server major version, or a
+compatible newer version. A remote PostgreSQL server still requires local client tools.
+Missing tools or database permissions stop the upgrade. Credentials are passed only to
+the child process environment, never in command lines or progress logs.
+
+The dedicated IIS site/pool is stopped. A custom-format database dump is made and its
+table of contents checked by pg_restore. All installed files, including Data, settings,
+photos, documents and email encryption keys, are copied and zipped with SHA-256 checks.
+Every ZIP entry is verified before replacement begins. The ZIP lives in a private,
+administrator-only sibling folder:
+
+    <installation folder>.Backups/<timestamp-id>/Kodiak-backup.zip
+
+Backups contain credentials and customer information. Keep that folder private. The
+uncompressed snapshot and logs are retained beside the ZIP for recovery. Allow enough
+space for the snapshot, ZIP and staged new application. Files in external custom storage
+locations are not modified; back them up separately before upgrading. Upgrades refuse
+storage/key paths inside Api or Web so user data cannot be deleted during replacement.
+
+Only Api and Web are replaced, removing obsolete binaries and Vue assets. Data is never
+removed or overwritten. Existing appsettings*.json values override new packaged defaults;
+new default keys are added recursively. Production connection strings, JWT secrets and
+storage paths are retained. Existing web.config is preserved, so custom IIS settings stay
+intact; release-specific changes to existing config values require administrator review.
+
+The new API then runs only its included EF Core migrations. These may add, alter or drop
+tables, columns, constraints, indexes and schemas, and run migration data updates. Changes
+must be explicitly authored as migrations in the release; setup does not infer schema
+changes or generate migrations on customer databases. Migration history prevents repeated
+execution and rejects databases with unknown/newer migrations. Upgrading never bootstraps
+or resets existing users. A website/API health check must pass before success is recorded.
+The prior running/stopped site state is restored after a successful upgrade.
+
+### Recovery
+
+A backup failure before replacement restarts the original application when it was running.
+A replacement, migration or health-check failure keeps IIS stopped with app_offline.htm
+and upgrade-state.json. Do not start the site with mismatched old files/new database.
+Restore BOTH the database and application snapshot from the same ZIP. Do not rely on
+reverse migrations to recover deleted data.
+
+With the dedicated site and pool stopped, an administrator should extract the ZIP into a
+private recovery directory, restore database.dump using pg_restore into an empty recovery
+database with the correct application owner, and verify the restored data. Replace Api/Web
+from Files, preserve Data, restore saved production settings, and point its connection
+string to the verified recovery database if its name differs. Preserve existing PostgreSQL
+roles/passwords (pg_dump backs up a database, not global server roles). Only after validating
+that files and schema match should upgrade-state.json and app_offline.htm be removed and
+IIS restarted. Keep the ZIP until the upgrade has been accepted by the customer. A failed
+upgrade cannot be retried over its recovery marker until recovery is complete.
+
+
+### Selecting the database during upgrade
+
+Choosing an existing installation loads its saved production connection automatically.
+The current server and database are summarized without displaying the password. The
+saved connection is used by default. To change it, enable **Change database connection**,
+edit the masked connection string (use **Show connection string** only when needed),
+click **Test and list databases**, and select the existing Kodiak application database.
+Setup validates migration compatibility before stopping IIS. Empty/new or incompatible
+databases are not initialized by Upgrade; use Install to create a new workspace.
+
+When the target connection changes, database.dump backs up the original installed
+connection and target-database.dump backs up the selected connection. Both are included
+with the original application files in the same ZIP. Only the selected database receives
+migrations. The selected connection is written to the upgraded production settings;
+original settings remain in the ZIP for recovery. Selecting a different database does
+not copy/merge customer records or uploaded files between databases.
+
+A custom backup destination must be a local folder outside the installation and package.
+Each run creates an administrator-protected timestamped subfolder; existing contents
+of the selected parent folder are retained. Leaving the backup field blank uses the
+<installation folder>.Backups default. Choose Install at the top for the normal full
+installation workflow, including database creation, IIS binding and initial administrator.

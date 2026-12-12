@@ -24,7 +24,7 @@ function Invoke-Build([string]$Directory,[scriptblock]$Command) {
     finally {Pop-Location}
 }
 if(-not $SkipTests){
-    foreach($test in @('Test-SetupScripts.ps1','Test-IisPrerequisites.ps1','Test-WebsiteAccess.ps1')){
+    foreach($test in @('Test-SetupScripts.ps1','Test-IisPrerequisites.ps1','Test-WebsiteAccess.ps1','Test-Upgrade.ps1')){
         $testPath=Join-Path $PSScriptRoot ('tests\'+$test)
         Invoke-Build $PSScriptRoot {powershell.exe -NoProfile -ExecutionPolicy Bypass -File $testPath}
     }
@@ -75,7 +75,7 @@ $prerequisites | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload 'prer
 $files=@(Get-ChildItem -LiteralPath $payload -Recurse -File | ForEach-Object {
     @{path=$_.FullName.Substring($payload.Length+1).Replace('\','/');sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash}
 })
-@{version='0.2.0';createdUtc=[DateTime]::UtcNow.ToString('o');architecture='win-x64';files=$files} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload 'manifest.json') -Encoding UTF8
+@{version='0.3.1';createdUtc=[DateTime]::UtcNow.ToString('o');architecture='win-x64';files=$files} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload 'manifest.json') -Encoding UTF8
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=Join-Path $build 'payload.zip'
 [IO.Compression.ZipFile]::CreateFromDirectory($payload,$zip,[IO.Compression.CompressionLevel]::Optimal,$false)
