@@ -10,7 +10,7 @@ import ContainerTrackingDialog from '../components/ContainerTrackingDialog.vue';
 import ContainerFileViewer from '../components/ContainerFileViewer.vue';
 const props = defineProps({ initialStatus: {type:String,default:''}, initialContainerId: Number, initialShipperId: Number });
 const emit = defineEmits(['register']); const {session,request} = useAuth(); const api = containerApi(request);
-const isAdmin = computed(() => session.value?.user.userType === 1); const canRegister = computed(() => [1,3].includes(session.value?.user.userType));
+const isAdmin = computed(() => [1,4].includes(session.value?.user.userType)); const canRegister = computed(() => [1,3,4].includes(session.value?.user.userType));
 const records = ref([]); const total = ref(0); const page = ref(1); const pageSize = ref(12);
 const search = ref(''); const status = ref(props.initialStatus); const shipperId = ref(props.initialShipperId || ''); const shippers = ref([]); const optionsError = ref('');
 const loading = ref(false); const exporting = ref(false); const error = ref(''); const success = ref('');

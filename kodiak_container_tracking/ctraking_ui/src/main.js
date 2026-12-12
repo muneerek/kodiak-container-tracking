@@ -6,4 +6,7 @@ import './assets/style.css';
 import './assets/theme.css';
 import './assets/light-blue.css';
 import './assets/application.css';
+import './assets/responsive-forms.css';
+import './assets/overview-dark.css';
+import './assets/tracking-dark.css';
 createApp(App).mount('#app');

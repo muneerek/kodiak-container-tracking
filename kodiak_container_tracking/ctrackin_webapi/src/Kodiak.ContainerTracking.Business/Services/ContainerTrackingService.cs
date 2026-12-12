@@ -43,6 +43,7 @@ public sealed partial class ContainerService
                     ContentType = file.ContentType, SizeBytes = file.SizeBytes, Kind = file.ContentType.StartsWith("image/", StringComparison.Ordinal) ? ContainerFileKind.Photo : ContainerFileKind.Document });
             item.ContainerNumber = number; item.TrackingStatus = request.Status; item.IsOnHold = request.IsOnHold;
             item.ExpectedArrival = request.ExpectedArrival; item.Version++;
+            if(notifications!=null)await notifications.AddTrackingUpdatedAsync(item,entry,ct);
             await unitOfWork.SaveAsync(actor.UserId, actor.Subject, "Update container tracking", ct); return item.ToResponse();
         }, ct);
     }

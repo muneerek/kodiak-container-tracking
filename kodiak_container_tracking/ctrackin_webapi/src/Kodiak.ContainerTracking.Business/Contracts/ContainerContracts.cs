@@ -6,7 +6,7 @@ public sealed record ContainerRequest(
     [Range(typeof(decimal), "0.001", "100000")] decimal WeightKg, [Range(1, 1000000)] int Packages,
     [Range(1, int.MaxValue)] int OriginPortId, [Range(1, int.MaxValue)] int DestinationPortId,
     DateOnly Departure, DateOnly ExpectedArrival, [StringLength(24)] string? ContainerNumber = null,
-    [StringLength(60)] string? Reference = null, [Range(1, int.MaxValue)] int? ShipperId = null);
+    [StringLength(60)] string? Reference = null, [Range(1, int.MaxValue)] int? ShipperId = null, [Range(1, int.MaxValue)] int? ConsigneeId = null);
 public sealed record ContainerTrackingRequest(
     ContainerTrackingStatus Status, DateTimeOffset EventAt, [Required, StringLength(200)] string Location,
     DateOnly ExpectedArrival, [StringLength(24)] string? ContainerNumber = null,

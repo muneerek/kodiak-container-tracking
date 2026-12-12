@@ -25,7 +25,7 @@ public sealed class JwtTokenIssuer(IOptions<JwtOptions> options) : IAccessTokenI
         yield return new("user_type", ((int)user.UserType).ToString()); yield return new("ver", user.Version.ToString());
         yield return new("local_user_id", user.AppUserId.ToString()); yield return new("jti", Guid.NewGuid().ToString("N"));
         foreach (var role in user.RoleMappings.Where(x => x.Role.IsActive)) yield return new("role", role.Role.Code);
-        if (user.UserType == UserType.Admin)
+        if (user.UserType is UserType.Admin or UserType.Employee)
         {
             yield return new("permission", "users.manage"); yield return new("permission", "access.manage");
         }

@@ -35,6 +35,19 @@ public sealed class SetupTasksTests
         Assert.DoesNotContain("secret-password",SetupTasks.SafeError(new NpgsqlException("failed with secret-password")));
         Assert.DoesNotContain("secret-password",SetupTasks.SafeError(new InvalidOperationException("secret-password")));
     }
+    [Fact]
+    public async Task Upgrade_database_selection_preserves_credentials_and_details_hide_password()
+    {
+        var existing=new NpgsqlConnectionStringBuilder {Host="db.example.com",Port=5434,Username="app",Password="private;quoted=secret",Database="old_database",SslMode=SslMode.Require}.ConnectionString;
+        var request=new SetupRequest("connection-details",ConnectionString:existing);
+        var details=System.Text.Json.JsonSerializer.Serialize(await SetupTasks.ConnectAsync(request),SetupTasks.JsonOptions);
+        Assert.Contains("old_database",details);Assert.DoesNotContain("private",details);Assert.DoesNotContain("connectionString",details);
+        var result=System.Text.Json.JsonSerializer.Serialize(await SetupTasks.ConnectAsync(request with {Action="select-database",Database="new_database"}),SetupTasks.JsonOptions);
+        using var json=System.Text.Json.JsonDocument.Parse(result);
+        var selected=new NpgsqlConnectionStringBuilder(json.RootElement.GetProperty("connectionString").GetString());
+        Assert.Equal("new_database",selected.Database);Assert.Equal("private;quoted=secret",selected.Password);Assert.Equal("db.example.com",selected.Host);Assert.Equal(5434,selected.Port);Assert.Equal(SslMode.Require,selected.SslMode);
+        Assert.Equal("old_database",new NpgsqlConnectionStringBuilder(existing).Database);
+    }
     [Theory]
     [InlineData(0)]
     [InlineData(65536)]

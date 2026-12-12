@@ -6,6 +6,7 @@ namespace Kodiak.ContainerTracking.DataAccess.Repositories;
 
 public sealed class UserManagementRepository(TrackingDbContext db) : IUserManagementRepository
 {
+    public async Task<IReadOnlyList<ApplicationUser>> GetLinkedUsersAsync(long partyId,CancellationToken ct)=>await WithDetails(db.Users).Where(x=>x.LinkedUniqueId==partyId).OrderBy(x=>x.AppUserId).ToArrayAsync(ct);
     public async Task<(IReadOnlyList<ApplicationUser> Items, int Total)> GetUsersAsync(int page, int pageSize, string? search, string? uniqueCode, CancellationToken ct, bool includeSuperAdmin = true)
     {
         var query = db.Users.AsNoTracking().AsQueryable();

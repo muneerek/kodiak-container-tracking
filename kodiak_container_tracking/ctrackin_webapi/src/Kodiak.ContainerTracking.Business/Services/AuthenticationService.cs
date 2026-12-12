@@ -75,7 +75,7 @@ public sealed class AuthenticationService(IUserManagementRepository users, IAuth
     }
     public static bool IsEligible(ApplicationUser user) => user.IsActive && !string.IsNullOrEmpty(user.UserPassword) && (user.UserType switch
     {
-        UserType.Normal or UserType.Admin => user.Reference.Employee is { UserStatus: EmployeeStatus.Active },
+        UserType.Normal or UserType.Admin or UserType.Employee => user.Reference.Employee is { UserStatus: EmployeeStatus.Active },
         UserType.Consignee => user.Reference.Consignee is { Status: BusinessStatus.Active },
         UserType.Shipper => user.Reference.Shipper is { Status: BusinessStatus.Active },
         _ => false

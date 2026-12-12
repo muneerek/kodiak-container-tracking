@@ -76,6 +76,12 @@ public sealed class PartyService(IPartyRepository repository, IMasterRepository 
     {
         ServiceValidation.Validate(request); return Update(PartyType.Shipper, id, version, p => ApplyShipper((Shipper)p, request, ct), ct);
     }
+    public Task<PartyResponse> SetConsigneeLogoAsync(long id,long version,string? path,CancellationToken ct)=>
+        Update(PartyType.Consignee,id,version,async record=>{
+            var caller=actor.UserId is long userId?await users.GetUserAsync(userId,ct):null;
+            if(!actor.IsAdmin && (caller?.UserType!=UserType.Consignee || caller.LinkedUniqueId!=id))throw new BusinessException(403,"forbidden","Only your own company logo can be changed.");
+            record.Logo=path;
+        },ct);
     public Task<PartyResponse> SetShipperLogoAsync(long id, long version, string? path, CancellationToken ct) =>
         Update(PartyType.Shipper, id, version, record => { record.Logo = path; return Task.CompletedTask; }, ct);
     public Task<PartyResponse> DeactivateShipperAsync(long id, long version, CancellationToken ct)
@@ -112,6 +118,7 @@ public sealed class PartyService(IPartyRepository repository, IMasterRepository 
     }
     private async Task ApplyConsignee(Consignee consignee, CompanyRequest request, CancellationToken ct)
     {
+        if(request.Logo!=consignee.Logo && request.Logo?.StartsWith("consignees/",StringComparison.OrdinalIgnoreCase)==true)throw new BusinessException(400,"logo_endpoint_required","Use the logo upload endpoint.");
         await CheckMaster(MasterKind.Countries, request.CountryId, ct);
         consignee.Name = ServiceValidation.Required(request.CompanyName, "Company name"); consignee.LastName = ServiceValidation.Optional(request.LastName);
         consignee.EmailId = ServiceValidation.Required(request.EmailId, "Email"); consignee.Address = ServiceValidation.Required(request.Address, "Address");

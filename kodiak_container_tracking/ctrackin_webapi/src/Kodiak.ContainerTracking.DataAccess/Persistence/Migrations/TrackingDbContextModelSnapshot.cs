@@ -60,6 +60,75 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence.Migrations
                     b.ToTable("accessAuditEvents", "ctracking");
                 });
 
+            modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ApplicationNotification", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ContainerCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("containerCode");
+
+                    b.Property<int>("ContainerId")
+                        .HasColumnType("integer")
+                        .HasColumnName("containerId");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("createdOn");
+
+                    b.Property<string>("EventKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("eventKey");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1600)
+                        .HasColumnType("character varying(1600)")
+                        .HasColumnName("message");
+
+                    b.Property<DateTimeOffset?>("ReadOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("readOn");
+
+                    b.Property<int>("RecipientUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("recipientUserId");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(180)
+                        .HasColumnType("character varying(180)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContainerId");
+
+                    b.HasIndex("RecipientUserId", "EventKey")
+                        .IsUnique();
+
+                    b.HasIndex("RecipientUserId", "Id");
+
+                    b.HasIndex("RecipientUserId", "ReadOn");
+
+                    b.ToTable("applicationNotification", "ctracking");
+                });
+
             modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ApplicationUser", b =>
                 {
                     b.Property<int>("AppUserId")
@@ -139,7 +208,7 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence.Migrations
 
                     b.ToTable("applicationUser", "ctracking", t =>
                         {
-                            t.HasCheckConstraint("ck_user_type", "\"userType\" IN (0, 1, 2, 3)");
+                            t.HasCheckConstraint("ck_user_type", "\"userType\" IN (0, 1, 2, 3, 4)");
                         });
                 });
 
@@ -379,6 +448,62 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence.Migrations
 
                             t.HasCheckConstraint("ck_consignee_status", "\"status\" IN (1, 2)");
                         });
+                });
+
+            modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ConsigneeLoginEmail", b =>
+                {
+                    b.Property<int>("AppUserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("appUserId");
+
+                    b.Property<long>("AccountVersion")
+                        .HasColumnType("bigint")
+                        .HasColumnName("accountVersion");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<DateTimeOffset>("CreatedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("createdOn");
+
+                    b.Property<DateTimeOffset?>("LastAttemptOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("lastAttemptOn");
+
+                    b.Property<DateTimeOffset?>("LeaseUntil")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("leaseUntil");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("message");
+
+                    b.Property<string>("ProtectedPassword")
+                        .HasColumnType("text")
+                        .HasColumnName("protectedPassword");
+
+                    b.Property<DateTimeOffset?>("SentOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sentOn");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("AppUserId");
+
+                    b.ToTable("consigneeLoginEmail", "ctracking");
                 });
 
             modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ContainerAttachment", b =>
@@ -1169,6 +1294,83 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence.Migrations
                     b.ToTable("shippingPort", "ctracking");
                 });
 
+            modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.SmtpEmailConfiguration", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ApplicationUrl")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("applicationUrl");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("enabled");
+
+                    b.Property<string>("FromAddress")
+                        .IsRequired()
+                        .HasMaxLength(254)
+                        .HasColumnType("character varying(254)")
+                        .HasColumnName("fromAddress");
+
+                    b.Property<string>("FromName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("fromName");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(253)
+                        .HasColumnType("character varying(253)")
+                        .HasColumnName("host");
+
+                    b.Property<int>("Port")
+                        .HasColumnType("integer")
+                        .HasColumnName("port");
+
+                    b.Property<string>("ProtectedPassword")
+                        .HasColumnType("text")
+                        .HasColumnName("protectedPassword");
+
+                    b.Property<string>("Security")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("security");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("updatedBy");
+
+                    b.Property<DateTimeOffset>("UpdatedOn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updatedOn");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
+                        .HasColumnName("userName");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint")
+                        .HasColumnName("version");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("smtpEmailConfiguration", "ctracking", t =>
+                        {
+                            t.HasCheckConstraint("ck_smtp_singleton", "\"id\" = 1");
+                        });
+                });
+
             modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.StateMaster", b =>
                 {
                     b.Property<int>("Id")
@@ -1504,6 +1706,25 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence.Migrations
                     b.ToTable("userTokens", "ctracking");
                 });
 
+            modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ApplicationNotification", b =>
+                {
+                    b.HasOne("Kodiak.ContainerTracking.DataAccess.Entities.ContainerRegistration", "Container")
+                        .WithMany()
+                        .HasForeignKey("ContainerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kodiak.ContainerTracking.DataAccess.Entities.ApplicationUser", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Container");
+
+                    b.Navigation("Recipient");
+                });
+
             modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ApplicationUser", b =>
                 {
                     b.HasOne("Kodiak.ContainerTracking.DataAccess.Entities.PartyReference", "Reference")
@@ -1550,6 +1771,17 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence.Migrations
                     b.Navigation("Country");
 
                     b.Navigation("Reference");
+                });
+
+            modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ConsigneeLoginEmail", b =>
+                {
+                    b.HasOne("Kodiak.ContainerTracking.DataAccess.Entities.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("Kodiak.ContainerTracking.DataAccess.Entities.ConsigneeLoginEmail", "AppUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Kodiak.ContainerTracking.DataAccess.Entities.ContainerAttachment", b =>

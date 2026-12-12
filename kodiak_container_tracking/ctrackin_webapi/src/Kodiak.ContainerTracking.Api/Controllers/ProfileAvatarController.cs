@@ -13,7 +13,7 @@ public sealed class ProfileAvatarController(IUserManagementRepository users, IEm
         var user = actor.UserId is long id ? await users.GetUserAsync(id, ct) : null;
         if (user is not { IsActive: true }) return Unauthorized();
         var path = user.UserType switch {
-            UserType.Admin or UserType.Normal => user.Reference.Employee?.Logo,
+            UserType.Admin or UserType.Normal or UserType.Employee => user.Reference.Employee?.Logo,
             UserType.Shipper => user.Reference.Shipper?.Logo,
             UserType.Consignee => user.Reference.Consignee?.Logo,
             _ => null

@@ -6,6 +6,17 @@ using Kodiak.ContainerTracking.DataAccess.Entities;
 namespace Kodiak.ContainerTracking.Tests;
 public sealed class ContainerTrackingTests
 {
+    [Fact]
+    public async Task Activity_feed_pages_all_entries_in_groups_of_four(){
+        using var factory=new ApiFactory();using var client=factory.CreateApiClient();var first=await Create(client);
+        for(var i=0;i<5;i++)await Create(client);
+        using var change=Update(first,3,DateTimeOffset.UtcNow.AddMinutes(-1));Assert.Equal(HttpStatusCode.OK,(await client.SendAsync(change)).StatusCode);
+        var a=(await client.GetFromJsonAsync<PagedResponse<Kodiak.ContainerTracking.DataAccess.Repositories.OverviewActivity>>("/api/dashboard/overview/activity?page=1&pageSize=4"))!;
+        var b=(await client.GetFromJsonAsync<PagedResponse<Kodiak.ContainerTracking.DataAccess.Repositories.OverviewActivity>>("/api/dashboard/overview/activity?page=2&pageSize=4"))!;
+        Assert.Equal(7,a.TotalCount);Assert.Equal(4,a.Items.Count);Assert.Equal(3,b.Items.Count);Assert.Equal(7,a.Items.Concat(b.Items).Select(x=>x.Code+":"+x.Kind).Distinct().Count());Assert.Equal("tracking",a.Items[0].Kind);
+        Assert.Equal(HttpStatusCode.BadRequest,(await client.GetAsync("/api/dashboard/overview/activity?page=0")).StatusCode);
+        using var anonymous=factory.CreateApiClient(false);Assert.Equal(HttpStatusCode.Unauthorized,(await anonymous.GetAsync("/api/dashboard/overview/activity")).StatusCode);
+    }
     private static readonly byte[] Png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=");
     private static async Task<ContainerResponse> Create(HttpClient client)
     {

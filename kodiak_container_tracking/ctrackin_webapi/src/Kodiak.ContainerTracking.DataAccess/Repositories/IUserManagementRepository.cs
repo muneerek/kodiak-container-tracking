@@ -6,6 +6,7 @@ public interface IUserManagementRepository
 {
     Task<(IReadOnlyList<ApplicationUser> Items, int Total)> GetUsersAsync(int page, int pageSize, string? search, string? uniqueCode, CancellationToken ct, bool includeSuperAdmin = true);
     Task<ApplicationUser?> GetUserAsync(long id, CancellationToken ct);
+    Task<IReadOnlyList<ApplicationUser>> GetLinkedUsersAsync(long partyId, CancellationToken ct);
     Task<(IReadOnlyList<UserRole> Items, int Total)> GetRolesAsync(int page, int pageSize, CancellationToken ct);
     Task<UserRole?> GetRoleAsync(int id, CancellationToken ct);
     Task<IReadOnlyList<UserRole>> GetRolesByIdsAsync(int[] ids, CancellationToken ct);

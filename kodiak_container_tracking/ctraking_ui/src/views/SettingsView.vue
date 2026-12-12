@@ -1,0 +1,44 @@
+<script setup>
+import {onMounted,onBeforeUnmount,ref} from 'vue';
+import {Mail,Save,RefreshCw,ShieldCheck,Eye,EyeOff} from 'lucide-vue-next';
+import {useAuth} from '../composables/useAuth.js';
+import {emailSettingsApi} from '../services/email-settings-api.js';
+const {request}=useAuth(),api=emailSettingsApi(request);
+const form=ref(null),version=ref('0'),hasPassword=ref(false),loading=ref(false),saving=ref(false),error=ref(''),notice=ref(''),showPassword=ref(false),source=ref(''),updated=ref(null);
+let disposed=false;
+function apply(result){const {hasPassword:stored,version:revision,source:origin,updatedOn,...fields}=result;form.value={...fields,password:'',clearPassword:false};version.value=revision;hasPassword.value=stored;source.value=origin;updated.value=updatedOn;showPassword.value=false;}
+async function load(){loading.value=true;error.value='';try{const result=await api.get();if(!disposed)apply(result);}catch(failure){if(!disposed)error.value=failure.message;}finally{if(!disposed)loading.value=false;}}
+async function save(){if(saving.value||loading.value)return;saving.value=true;error.value='';notice.value='';try{const result=await api.save(version.value,{...form.value});if(!disposed){apply(result);notice.value='Email configuration saved. New attempts and resends will use these settings.';}}catch(failure){if(!disposed)error.value=failure.message;}finally{if(!disposed)saving.value=false;}}
+function gmail(){form.value.host='smtp.gmail.com';form.value.port=587;form.value.security='StartTls';}
+onMounted(load);onBeforeUnmount(()=>{disposed=true;if(form.value)form.value.password='';});
+</script>
+<template>
+ <section class="email-settings" aria-labelledby="settings-title">
+  <div class="page-heading"><div><p class="eyebrow">SECURITY &amp; ADMINISTRATION</p><h1 id="settings-title">Settings</h1><p>Manage how Kodiak connects with your business.</p></div></div>
+  <div class="settings-tabs" role="tablist" aria-label="Settings"><button id="email-settings-tab" role="tab" aria-selected="true" aria-controls="email-settings-panel"><Mail :size="18"/>Email configuration</button></div>
+  <div id="email-settings-panel" role="tabpanel" aria-labelledby="email-settings-tab" class="panel settings-panel">
+   <div class="settings-heading"><div><h2>Outgoing email</h2><p>One shared SMTP configuration for all application emails and notifications.</p></div><button class="btn secondary small-btn" @click="load" :disabled="loading||saving"><RefreshCw :size="15"/>Reload</button></div>
+   <p v-if="error" class="form-error" role="alert">{{error}}</p><p v-if="notice" class="employee-notice" role="status">{{notice}}</p>
+   <p v-if="loading" role="status">Loading email configuration...</p>
+   <form v-else-if="form" @submit.prevent="save">
+    <fieldset :disabled="saving" class="settings-fields"><legend class="sr-only">SMTP configuration</legend>
+     <label class="settings-wide settings-toggle"><input type="checkbox" v-model="form.enabled"/><span><strong>Enable outgoing email</strong><small>When disabled, outgoing application emails will not be sent.</small></span></label>
+     <div class="settings-wide settings-presets"><span>Quick setup</span><button type="button" class="btn secondary small-btn" @click="gmail">Use Gmail settings</button><span>Or enter your company server below.</span></div>
+     <label>SMTP server *<input v-model.trim="form.host" required maxlength="253" placeholder="smtp.your-company.com" autocomplete="off"/></label>
+     <div class="settings-server"><label>Port *<input type="number" v-model.number="form.port" required min="1" max="65535"/></label><label>Connection security *<select v-model="form.security"><option value="StartTls">STARTTLS (usually 587)</option><option value="SslOnConnect">SSL / TLS (usually 465)</option></select></label></div>
+     <label>SMTP username<input v-model.trim="form.userName" maxlength="256" autocomplete="off" placeholder="sender@your-company.com"/><small>Leave blank only for an approved relay without authentication.</small></label>
+     <label>SMTP password<div class="settings-password"><input v-model="form.password" :type="showPassword?'text':'password'" :disabled="form.clearPassword" maxlength="1024" autocomplete="new-password" :placeholder="hasPassword?'Saved securely - leave blank to keep':'Enter SMTP password or Gmail app password'"/><button type="button" class="icon-btn" :aria-label="showPassword?'Hide password':'Show password'" @click="showPassword=!showPassword"><EyeOff v-if="showPassword" :size="17"/><Eye v-else :size="17"/></button></div><small>{{hasPassword?'A password is saved. Leave this field blank to keep it.':'Gmail requires an app password for the sending account.'}}</small></label>
+     <label v-if="hasPassword" class="settings-wide settings-toggle"><input type="checkbox" v-model="form.clearPassword" @change="form.password=''"/>Remove the saved SMTP password</label>
+     <label>Sender email *<input type="email" v-model.trim="form.fromAddress" required maxlength="254" placeholder="operations@your-company.com"/></label>
+     <label>Sender name *<input v-model.trim="form.fromName" required maxlength="200" placeholder="Kodiak Operations"/></label>
+     <label class="settings-wide">Application URL *<input type="url" v-model.trim="form.applicationUrl" required maxlength="2000" placeholder="https://tracking.your-company.com"/><small>The public address of this application. Used in email links and notifications.</small></label>
+    </fieldset>
+    <div class="settings-help"><ShieldCheck :size="20"/><p>These settings apply to all application emails, including login details and future notifications. Passwords are encrypted and never shown again. Saving configuration does not automatically resend pending messages.</p></div>
+    <div class="settings-footer"><span>{{source==='Database'?'Saved in database':'Using server defaults'}}<template v-if="updated"> &middot; Updated {{new Date(updated).toLocaleString()}}</template></span><button class="btn primary" type="submit" :disabled="saving"><Save :size="16"/>{{saving?'Saving...':'Save email configuration'}}</button></div>
+   </form>
+  </div>
+ </section>
+</template>
+<style scoped>
+.settings-tabs{display:flex;border-bottom:1px solid #dbe7ee;margin:10px 0 24px}.settings-tabs button{display:flex;align-items:center;gap:10px;padding:15px 6px;border-bottom:2px solid #078cbe;color:#078cbe;font-size:14px}.settings-panel{padding:28px}.settings-heading{display:flex;justify-content:space-between;gap:20px;margin-bottom:25px}.settings-heading h2{font-size:20px;margin:0 0 8px}.settings-heading p{font-size:14px;color:#8298a8;line-height:1.7;margin:0}.settings-fields{display:grid;grid-template-columns:1fr 1fr;gap:22px;border:0;padding:0;margin:0;min-width:0}.settings-fields label{display:flex;flex-direction:column;gap:9px;font-size:14px;font-weight:600;min-width:0}.settings-fields input,.settings-fields select{width:100%;min-width:0}.settings-fields small{font-size:12px;font-weight:400;line-height:1.7;color:#8298a8}.settings-wide{grid-column:1/-1}.settings-toggle{display:flex!important;flex-direction:row!important;align-items:center;gap:12px!important;font-weight:400!important}.settings-toggle input{width:17px!important;height:17px;flex-shrink:0}.settings-toggle span{display:grid;gap:5px}.settings-presets{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:12px;color:#8298a8;padding:15px 0;border-top:1px solid #dbe7ee;border-bottom:1px solid #dbe7ee}.settings-server{display:grid;grid-template-columns:90px 1fr;gap:14px}.settings-password{display:flex;align-items:center;border:1px solid #d6e2ea;border-radius:8px;overflow:hidden}.settings-password input{border:0;box-shadow:none!important;background:transparent}.settings-password:focus-within{outline:2px solid #0b91c4}.settings-password button{flex-shrink:0;margin-right:8px}.settings-help{display:flex;gap:12px;padding:16px;background:#078cbe0a;border-radius:8px;margin:26px 0;color:#618399}.settings-help svg{flex-shrink:0}.settings-help p{margin:0;font-size:13px;line-height:1.8}.settings-footer{display:flex;justify-content:space-between;align-items:center;gap:18px;padding-top:20px;border-top:1px solid #dbe7ee}.settings-footer>span{font-size:12px;color:#8298a8}html[data-theme="dark"] .settings-tabs,html[data-theme="dark"] .settings-presets,html[data-theme="dark"] .settings-footer,html[data-theme="dark"] .settings-password{border-color:#91b5d229}html[data-theme="dark"] .settings-tabs button{color:#00d9ed;border-color:#00d9ed}html[data-theme="dark"] .settings-help{color:#abc9dd;background:#078cbe18}@media(max-width:700px){.settings-panel{padding:20px}.settings-fields{grid-template-columns:1fr}.settings-wide{grid-column:1}.settings-footer{align-items:stretch;flex-direction:column}.settings-heading{align-items:flex-start}}
+</style>

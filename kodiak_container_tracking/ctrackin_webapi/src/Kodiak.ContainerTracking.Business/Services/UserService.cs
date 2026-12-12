@@ -20,7 +20,7 @@ public sealed class UserService(IUserManagementRepository repository, IPartyRepo
             var name = ServiceValidation.Required(request.UserName, "Username"); await CheckName(name, null, ct);
             await access.RequireEmployeeAsync(request.LinkedUniqueId, ct);
             var reference = await parties.GetReferenceAsync(request.LinkedUniqueId, ct);
-            var expected = request.UserType is UserType.Normal or UserType.Admin ? PartyType.Employee : (PartyType)(int)request.UserType;
+            var expected = request.UserType is UserType.Normal or UserType.Admin or UserType.Employee ? PartyType.Employee : (PartyType)(int)request.UserType;
             if (reference?.PartyType != expected || reference.GetParty() == null) throw new BusinessException(400, "invalid_user_reference", "Select a linked record matching the account type.");
             var user = new ApplicationUser { UserName = name, NormalizedUserName = name.ToUpperInvariant(), UserType = request.UserType,
                 LinkedUniqueId = reference.UniqueId, LinkedUniqueCode = reference.UniqueCode, Reference = reference, IsActive = request.IsActive };

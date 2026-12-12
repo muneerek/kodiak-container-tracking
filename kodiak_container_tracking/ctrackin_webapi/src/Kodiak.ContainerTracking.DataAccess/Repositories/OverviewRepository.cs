@@ -9,9 +9,29 @@ public sealed record OverviewRoute(string Origin, string Destination, int Contai
 public sealed record OverviewActivity(int ContainerId, string Code, string Kind, ContainerTrackingStatus Status, string Location, DateTimeOffset OccurredAt, DateTimeOffset RecordedAt);
 public sealed record OverviewPartner(int Id, string Code, string Name, BusinessStatus Status, int Containers);
 public sealed record OverviewSnapshot(OverviewCounts Counts, IReadOnlyList<OverviewStage> Stages, IReadOnlyList<OverviewShipment> Recent, IReadOnlyList<OverviewShipment> Attention, IReadOnlyList<OverviewRoute> Routes, IReadOnlyList<OverviewActivity> Activity, IReadOnlyList<OverviewPartner> Partners, int PartnerCount);
-public interface IOverviewRepository { Task<OverviewSnapshot> ReadAsync(DateOnly today, CancellationToken ct, ContainerScope? scope = null); }
+public interface IOverviewRepository {
+    Task<OverviewSnapshot> ReadAsync(DateOnly today, CancellationToken ct, ContainerScope? scope = null);
+    Task<(IReadOnlyList<OverviewActivity> Items,int Total)> ActivityAsync(ContainerScope scope,int page,int size,CancellationToken ct);
+}
 public sealed class OverviewRepository(TrackingDbContext db) : IOverviewRepository
 {
+    public async Task<(IReadOnlyList<OverviewActivity> Items,int Total)> ActivityAsync(ContainerScope scope,int page,int size,CancellationToken ct){
+        var containers=db.ContainerRegistrations.AsNoTracking().Where(x=>scope.IsAdmin||(scope.ShipperId!=null&&x.ShipperId==scope.ShipperId)||(scope.ConsigneeId!=null&&x.ConsigneeId==scope.ConsigneeId));
+        var events=db.Set<ContainerTrackingEvent>().AsNoTracking().Where(x=>containers.Any(c=>c.Id==x.ContainerRegistrationId));
+        var registrations=containers.Select(x=>new {ContainerId=x.Id,x.Code,Kind="registration",Status=ContainerTrackingStatus.Booked,Location=x.OriginPort.Name,OccurredAt=x.CreateOn,RecordedAt=x.CreateOn,EntryId=x.Id});
+        var updates=events.Select(x=>new {ContainerId=x.ContainerRegistrationId,Code=x.Registration.Code,Kind="tracking",x.Status,x.Location,OccurredAt=x.EventAt,RecordedAt=x.CreateOn,EntryId=x.Id});
+        var timeline=registrations.Concat(updates);
+        var total=await containers.CountAsync(ct)+await events.CountAsync(ct);
+        // SQLite is used only by integration tests and cannot order DateTimeOffset values.
+        if(!db.Database.IsNpgsql()){
+            var rows=await timeline.ToArrayAsync(ct);
+            return(rows.OrderByDescending(x=>x.RecordedAt).ThenByDescending(x=>x.ContainerId).ThenBy(x=>x.Kind).ThenByDescending(x=>x.EntryId).Skip((page-1)*size).Take(size)
+                .Select(x=>new OverviewActivity(x.ContainerId,x.Code,x.Kind,x.Status,x.Location,x.OccurredAt,x.RecordedAt)).ToArray(),total);
+        }
+        var items=await timeline.OrderByDescending(x=>x.RecordedAt).ThenByDescending(x=>x.ContainerId).ThenBy(x=>x.Kind).ThenByDescending(x=>x.EntryId).Skip((page-1)*size).Take(size)
+            .Select(x=>new OverviewActivity(x.ContainerId,x.Code,x.Kind,x.Status,x.Location,x.OccurredAt,x.RecordedAt)).ToArrayAsync(ct);
+        return(items,total);
+    }
     public async Task<OverviewSnapshot> ReadAsync(DateOnly today, CancellationToken ct, ContainerScope? scope = null)
     {
         scope ??= new ContainerScope(true);

@@ -1,0 +1,152 @@
+/* Dark overview surfaces and readable foregrounds for every workspace role. */
+html[data-theme="dark"] .admin-overview {
+  --overview-surface: #253f59;
+  --overview-inset: #1c344c;
+  --overview-text: #f2f7fc;
+  --overview-muted: #c1d2e2;
+  --overview-border: #52708a;
+  color: var(--overview-text);
+}
+
+html[data-theme="dark"] .admin-overview .panel {
+  background: var(--overview-surface);
+  border-color: var(--overview-border);
+}
+
+html[data-theme="dark"] .admin-overview .overview-panel-heading {
+  background: transparent;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-panel-heading h2, .overview-metric>strong, .overview-donut strong, .overview-stage-legend strong, .overview-partner-strip strong, .overview-account-strip strong, .overview-network-partners strong, .overview-container-link strong, .overview-activity-row strong, .overview-attention-row strong, .overview-clear-state h3) {
+  color: var(--overview-text);
+}
+
+html[data-theme="dark"] .admin-overview .overview-metric-label {
+  color: #dbe7f2;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+html[data-theme="dark"] .admin-overview .overview-metric>strong {
+  font-size: 40px;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-metric>small, .overview-panel-heading p, .overview-refresh-row, .overview-donut span, .overview-stage-legend li, .overview-partner-strip>span, .overview-account-strip p, .overview-account-strip small, .overview-network-partners small, .overview-network-count, .overview-empty-cell, .overview-container-link small, .overview-activity-row small, .overview-activity-row strong>span, .overview-attention-row small, .overview-clear-state p) {
+  color: var(--overview-muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-panel-heading h2, .overview-network-partners strong) {
+  font-size: 17px;
+}
+
+html[data-theme="dark"] .admin-overview :is(.text-btn, .overview-panel-heading .text-btn) {
+  color: #75def5;
+  font-size: 13px;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-metric:hover, .overview-network-partners>button:hover, .overview-activity-row:hover, .overview-attention-row:hover) {
+  background: #304e69;
+  border-color: #7ea6c5;
+}
+
+html[data-theme="dark"] .admin-overview .overview-donut>div {
+  background: var(--overview-inset);
+}
+
+html[data-theme="dark"] .admin-overview .overview-stage-legend li>span:first-child {
+  width: 10px;
+  height: 10px;
+}
+
+html[data-theme="dark"] .admin-overview .overview-stage-legend strong {
+  font-size: 15px;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-distribution-note, .overview-partner-strip, .overview-account-strip, .overview-network-partners>button) {
+  background: var(--overview-inset);
+  color: var(--overview-muted);
+  border-color: var(--overview-border);
+  font-size: 13px;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-partner-strip>span:last-child, .overview-network-footer>span, .overview-network-footer button) {
+  color: #c5deed;
+  font-size: 12px;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-warning-text, .overview-overdue) {
+  color: #ffd08a;
+}
+
+html[data-theme="dark"] .admin-overview .overview-metric-icon.teal,
+html[data-theme="dark"] .admin-overview .overview-metric-icon.green {
+  background: #2c5b58;
+  color: #9aedd1;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-metric-icon.blue, .overview-company-icon, .overview-network-partner-icon, .overview-activity-icon, .overview-container-link>span:first-child) {
+  background: #294f6e;
+  color: #8de0fa;
+}
+
+html[data-theme="dark"] .admin-overview .overview-metric-icon.amber {
+  background: #594b35;
+  color: #ffd08a;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-panel-heading>svg, .overview-activity-row>svg, .overview-attention-row>svg, .overview-network-partners>button>svg) {
+  color: #b8d5e9;
+}
+
+html[data-theme="dark"] .admin-overview .overview-table th {
+  background: var(--overview-inset);
+  color: #dce8f3;
+  font-size: 12px;
+  border-color: var(--overview-border);
+}
+
+html[data-theme="dark"] .admin-overview .overview-table td {
+  background: transparent;
+  color: var(--overview-text);
+  font-size: 13px;
+  border-color: #45627c;
+}
+
+html[data-theme="dark"] .admin-overview .overview-table tbody tr:hover,
+html[data-theme="dark"] .admin-overview .overview-table tbody tr:focus-within {
+  background: #304e69;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-table-route, .overview-table td>strong) {
+  color: var(--overview-text);
+}
+
+html[data-theme="dark"] .admin-overview .overview-table td>.overview-overdue {
+  color: #ffd08a;
+}
+
+html[data-theme="dark"] .admin-overview :is(.overview-activity-row, .overview-attention-row) {
+  border-color: #45627c;
+}
+
+html[data-theme="dark"] .admin-overview .overview-count-pill,
+html[data-theme="dark"] .admin-overview .count-pill {
+  background: #345b77;
+  color: #e1f2fc;
+}
+
+html[data-theme="dark"] .admin-overview .overview-scope-tag {
+  background: #29534f;
+  color: #b5eedc;
+}
+
+@media (max-width: 540px) {
+  html[data-theme="dark"] .admin-overview .overview-metric>strong {
+    font-size: 34px;
+  }
+  html[data-theme="dark"] .admin-overview .overview-metric-label {
+    font-size: 13px;
+  }
+}

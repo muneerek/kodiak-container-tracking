@@ -9,10 +9,10 @@ function clear() { if (objectUrl) URL.revokeObjectURL(objectUrl); objectUrl = ''
 watch(() => [props.id, props.path, props.resource], async () => {
   const current = ++generation; controller?.abort(); clear();
   if (!props.path) return;
-  if (props.resource === 'shippers' && props.id) {
+  if (['shippers','consignees'].includes(props.resource) && props.id) {
     controller = new AbortController();
     try {
-      const blob = await request('/shippers/' + props.id + '/logo', { responseType: 'blob', signal: controller.signal });
+      const blob = await request('/' + props.resource + '/' + props.id + '/logo', { responseType: 'blob', signal: controller.signal });
       if (current === generation) { objectUrl = URL.createObjectURL(blob); source.value = objectUrl; }
     } catch { /* Keep the company icon when a logo is unavailable. */ }
   } else if (/^(https?:\/\/|\/(?!\/)|data:image\/(png|jpeg|webp|gif);base64,)/i.test(props.path)) {

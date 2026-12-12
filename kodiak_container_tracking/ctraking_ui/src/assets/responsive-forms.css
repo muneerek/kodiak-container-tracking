@@ -1,0 +1,55 @@
+/* Shared layout for business forms, including their nested login fields. */
+.employee-dialog:has(.employee-fields, .registration-grid, .category-fields) {
+  width: min(960px, calc(100% - 32px));
+}
+
+.employee-dialog .employee-fields,
+.employee-dialog .registration-grid,
+.employee-dialog .category-fields,
+.email-settings .settings-panel .settings-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+  align-items: start;
+}
+
+.employee-dialog :is(.employee-fields, .registration-grid, .category-fields) > *,
+.email-settings .settings-panel .settings-fields > * {
+  min-width: 0;
+}
+
+/* Notes, addresses, upload areas and section-wide actions keep their full width. */
+.employee-dialog .registration-wide,
+.email-settings .settings-panel .settings-wide {
+  grid-column: 1 / -1;
+}
+
+/* Port and security participate in the main grid rather than a narrow nested grid. */
+.email-settings .settings-panel .settings-server {
+  display: contents;
+}
+
+.employee-dialog .container-reference-field {
+  grid-column: span 2;
+}
+
+@media (max-width: 900px) {
+  .employee-dialog .container-reference-field {
+    grid-column: auto;
+  }
+  .employee-dialog .employee-fields,
+  .employee-dialog .registration-grid,
+  .employee-dialog .category-fields,
+  .email-settings .settings-panel .settings-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .employee-dialog .employee-fields,
+  .employee-dialog .registration-grid,
+  .employee-dialog .category-fields,
+  .email-settings .settings-panel .settings-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

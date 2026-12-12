@@ -1,5 +1,8 @@
 export function localBusinessDate(now = new Date()) { return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-'); }
-export function overviewApi(request) { return { get: (date = localBusinessDate()) => request('/dashboard/overview?date='+encodeURIComponent(date)) }; }
+export function overviewApi(request) { return {
+ get: (date = localBusinessDate()) => request('/dashboard/overview?date='+encodeURIComponent(date)),
+ activity:(page=1,pageSize=4)=>request('/dashboard/overview/activity?'+new URLSearchParams({page:String(page),pageSize:String(pageSize)}))
+}; }
 export function attentionReason(item,today) {
  if(item.isOnHold)return {title:'Shipment on hold',description:'Review the hold and record the next operational update.'};
  if(item.expectedArrival < today)return {title:'Arrival date passed',description:'Confirm the latest location and update the expected arrival.'};

@@ -3,10 +3,13 @@ using Kodiak.ContainerTracking.Business.Exceptions;
 using Kodiak.ContainerTracking.DataAccess.Entities;
 using Kodiak.ContainerTracking.DataAccess.Repositories;
 namespace Kodiak.ContainerTracking.Business.Services;
-public interface IOverviewService { Task<OverviewResponse> GetAsync(DateOnly? date, CancellationToken ct); }
+public interface IOverviewService {
+    Task<OverviewResponse> GetAsync(DateOnly? date, CancellationToken ct);
+    Task<PagedResponse<OverviewActivity>> ActivityAsync(int page,int size,CancellationToken ct);
+}
 public sealed class OverviewService(IOverviewRepository repository, ICurrentActor actor, IUserManagementRepository users) : IOverviewService
 {
-    public async Task<OverviewResponse> GetAsync(DateOnly? date, CancellationToken ct)
+    private async Task<(ContainerScope Scope,OverviewProfile Profile)> AccessAsync(CancellationToken ct)
     {
         var scope = new ContainerScope(true); var profile = new OverviewProfile(1,"Kodiak operations","",true);
         if (!actor.IsAdmin)
@@ -24,6 +27,14 @@ public sealed class OverviewService(IOverviewRepository repository, ICurrentActo
             }
             else throw Forbidden();
         }
+        return(scope,profile);
+    }
+    public async Task<PagedResponse<OverviewActivity>> ActivityAsync(int page,int size,CancellationToken ct){
+        ServiceValidation.Page(page,size);var access=await AccessAsync(ct);var result=await repository.ActivityAsync(access.Scope,page,size,ct);
+        return new(result.Items,result.Total,page,size);
+    }
+    public async Task<OverviewResponse> GetAsync(DateOnly? date,CancellationToken ct){
+        var (scope,profile)=await AccessAsync(ct);
         var today = date ?? DateOnly.FromDateTime(DateTime.UtcNow);
         var result = await repository.ReadAsync(today,ct,scope);
         return new(result.Counts,result.Stages,result.Recent,result.Attention,result.Routes,result.Activity,today,DateTimeOffset.UtcNow,profile,result.Partners,result.PartnerCount);

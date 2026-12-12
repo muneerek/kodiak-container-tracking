@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Security.Claims;
 using Kodiak.ContainerTracking.Business.Seeding;
 using System.Text;
@@ -22,7 +23,10 @@ if (args.Contains("--setup-task", StringComparer.Ordinal))
     try {
         setupRequest = System.Text.Json.JsonSerializer.Deserialize<SetupRequest>(await Console.In.ReadToEndAsync(), SetupTasks.JsonOptions)
             ?? throw new ArgumentException("Setup input is required.");
-        if (setupRequest.Action != "initialize") {
+        if (setupRequest.Action == "backup") {
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(await SetupTasks.BackupAsync(setupRequest), SetupTasks.JsonOptions)); return;
+        }
+        if (setupRequest.Action is not ("initialize" or "upgrade" or "upgrade-check")) {
             Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(await SetupTasks.ConnectAsync(setupRequest), SetupTasks.JsonOptions));
             return;
         }
@@ -74,6 +78,24 @@ builder.Services.AddScoped<ICurrentActor, CurrentActor>();
 builder.Services.AddScoped<TechnicalAccountAccess>();
 builder.Services.AddScoped<ShipperAccess>();
 builder.Services.AddScoped<ICompanyProfileService, CompanyProfileService>();
+builder.Services.AddScoped<ConsigneeAccountService>();
+builder.Services.AddScoped<EmployeeAccountService>();
+builder.Services.AddScoped<EmailSettingsService>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IReportRepository,ReportRepository>();
+builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<INotificationRepository,NotificationRepository>();
+builder.Services.AddScoped<NotificationService>();
+builder.Services.AddScoped<LoginEmailDelivery>();
+builder.Services.AddScoped<ILoginEmailQueue>(sp=>sp.GetRequiredService<LoginEmailDelivery>());
+var emailKeyPath=builder.Configuration["EmailProtection:KeyPath"] ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(builder.Configuration["PhotoStorage:RootPath"] ?? "App_Data/Photos",builder.Environment.ContentRootPath))!,"EmailKeys");
+var emailProtection=builder.Services.AddDataProtection().SetApplicationName("Kodiak.ContainerTracking").PersistKeysToFileSystem(new DirectoryInfo(emailKeyPath));
+if(OperatingSystem.IsWindows())emailProtection.ProtectKeysWithDpapi(protectToLocalMachine:true);
+builder.Services.AddScoped<OwnPasswordService>();
+builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection("Smtp"));
+builder.Services.AddScoped<IApplicationEmailSender,SmtpApplicationEmailSender>();
+builder.Services.AddScoped<ICredentialMailer,SmtpCredentialMailer>();
+builder.Services.AddScoped<IEmployeeCredentialMailer,SmtpEmployeeCredentialMailer>();
 builder.Services.AddScoped<IOverviewRepository, OverviewRepository>(); builder.Services.AddScoped<IOverviewService, OverviewService>();
 builder.Services.AddScoped<IContainerRepository, ContainerRepository>(); builder.Services.AddScoped<IContainerService, ContainerService>();
 builder.Services.AddScoped<IContainerFileStorage, ContainerFileStorage>();
@@ -124,11 +146,12 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization(o =>
 {
-    o.AddPolicy("ContainersAccess", p => p.RequireAuthenticatedUser().RequireAssertion(context => context.User.HasClaim("user_type", "2") || context.User.HasClaim("user_type", "3") || (context.User.HasClaim("user_type", "1") && context.User.HasClaim("permission", "users.manage"))));
+    o.AddPolicy("ContainersAccess", p => p.RequireAuthenticatedUser().RequireAssertion(context => context.User.HasClaim("user_type", "2") || context.User.HasClaim("user_type", "3") || ((context.User.HasClaim("user_type", "1") || context.User.HasClaim("user_type", "4")) && context.User.HasClaim("permission", "users.manage"))));
     o.AddPolicy("ShippersManage", p => p.RequireAuthenticatedUser().RequireAssertion(context =>
-        context.User.HasClaim("user_type", "3") || (context.User.HasClaim("user_type", "1") && context.User.HasClaim("permission", "users.manage"))));
-    o.AddPolicy("UsersManage", p => p.RequireAuthenticatedUser().RequireClaim("user_type", "1").RequireClaim("permission", "users.manage"));
-    o.AddPolicy("AccessManage", p => p.RequireAuthenticatedUser().RequireClaim("user_type", "1").RequireClaim("permission", "access.manage"));
+        context.User.HasClaim("user_type", "3") || ((context.User.HasClaim("user_type", "1") || context.User.HasClaim("user_type", "4")) && context.User.HasClaim("permission", "users.manage"))));
+    o.AddPolicy("UsersManage", p => p.RequireAuthenticatedUser().RequireClaim("user_type", "1", "4").RequireClaim("permission", "users.manage"));
+    o.AddPolicy("ReportsAccess", p => p.RequireAuthenticatedUser().RequireClaim("user_type", "0", "1", "4"));
+    o.AddPolicy("AccessManage", p => p.RequireAuthenticatedUser().RequireClaim("user_type", "1", "4").RequireClaim("permission", "access.manage"));
 });
 builder.Services.AddRateLimiter(o =>
 {
@@ -152,6 +175,14 @@ if (setupRequest != null) {
     try {
         await using var scope=app.Services.CreateAsyncScope();
         var db=scope.ServiceProvider.GetRequiredService<TrackingDbContext>();
+        if (setupRequest.Action is "upgrade" or "upgrade-check") {
+            var known = db.Database.GetMigrations().ToHashSet(StringComparer.Ordinal);
+            var applied = await db.Database.GetAppliedMigrationsAsync();
+            if (applied.Any(x => !known.Contains(x))) throw new ArgumentException("This database has migrations newer than or incompatible with this package. Downgrades are blocked.");
+            if (!applied.Any()) throw new ArgumentException("The selected database is not an installed Kodiak database.");
+            if (setupRequest.Action == "upgrade") await db.Database.MigrateAsync();
+            Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new { ok = true }, SetupTasks.JsonOptions)); return;
+        }
         await db.Database.MigrateAsync();
         if(setupRequest.SeedGeography) await scope.ServiceProvider.GetRequiredService<IGeographySeeder>().SeedAsync(true,CancellationToken.None);
         var id=await scope.ServiceProvider.GetRequiredService<IBootstrapService>().EnsureSuperAdminAsync(CancellationToken.None);

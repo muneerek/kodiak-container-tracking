@@ -10,6 +10,7 @@ public sealed class ContainerOption
     public string Code { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string? ConsigneeName { get; init; }
+    public int? ConsigneeId { get; init; }
 }
 public interface IContainerRepository
 {
@@ -52,9 +53,11 @@ public sealed class ContainerRepository(TrackingDbContext db) : IContainerReposi
                 .Union(db.Shippers.Where(x => scope.ConsigneeId != null && x.ConsigneeId == scope.ConsigneeId).Select(x => new { ShipperId=x.UniqueId, x.Name, x.UniqueCode }))
                 .Distinct()
                 .Select(x => new ContainerOption { Id = x.ShipperId, Name = x.Name, Code = x.UniqueCode })
+            : kind == "consignees"
+            ? db.Consignees.Where(x => x.Status == BusinessStatus.Active && (scope.IsAdmin || db.Shippers.Any(s => s.UniqueId == scope.ShipperId && s.Status == BusinessStatus.Active && s.ConsigneeId == x.UniqueId))).Select(x => new ContainerOption { Id = x.UniqueId, Code = x.UniqueCode, Name = x.Name })
             : kind == "ports"
             ? db.ShippingPorts.Where(x => x.IsActive && x.Country.IsActive && (x.State == null || x.State.IsActive)).Select(x => new ContainerOption { Id = x.Id, Code = x.Code, Name = x.Name })
-            : db.Shippers.Where(x => x.Status == BusinessStatus.Active && (scope.IsAdmin || x.UniqueId == scope.ShipperId)).Select(x => new ContainerOption { Id = x.UniqueId, Code = x.UniqueCode, Name = x.Name, ConsigneeName = x.Consignee == null ? null : x.Consignee.Name });
+            : db.Shippers.Where(x => x.Status == BusinessStatus.Active && (scope.IsAdmin || x.UniqueId == scope.ShipperId)).Select(x => new ContainerOption { Id = x.UniqueId, Code = x.UniqueCode, Name = x.Name, ConsigneeId = x.ConsigneeId, ConsigneeName = x.Consignee == null ? null : x.Consignee.Name });
         var total = await query.CountAsync(ct); return (await query.OrderBy(x => x.Name).ThenBy(x => x.Id).Skip((page - 1) * size).Take(size).ToListAsync(ct), total);
     }
     public void Add(ContainerRegistration registration) => db.Add(registration);

@@ -30,7 +30,7 @@ public interface IContainerService
     Task<ContainerAttachment> GetFileAsync(int id, int fileId, CancellationToken ct);
 }
 public sealed partial class ContainerService(IContainerRepository repository, IPartyRepository parties, IMasterRepository masters,
-    IUserManagementRepository users, IUnitOfWork unitOfWork, ICurrentActor actor, IOptions<ContainerStorageOptions> storage) : IContainerService
+    IUserManagementRepository users, IUnitOfWork unitOfWork, ICurrentActor actor, IOptions<ContainerStorageOptions> storage, INotificationRepository? notifications=null) : IContainerService
 {
     private async Task<ContainerScope> Scope(CancellationToken ct)
     {
@@ -69,9 +69,15 @@ public sealed partial class ContainerService(IContainerRepository repository, IP
             if (!scope.IsAdmin && request.ShipperId != null && request.ShipperId != scope.ShipperId) throw Forbidden();
             var shipper = (await parties.GetReferenceAsync(shipperId.Value, ct))?.Shipper;
             if (shipper?.Status != BusinessStatus.Active) throw new BusinessException(400, "invalid_shipper", "Select an active shipper.");
-            var item = new ContainerRegistration { Shipper = shipper, ShipperId = shipper.UniqueId, ConsigneeId = shipper.ConsigneeId, Consignee = shipper.Consignee };
+            if (!scope.IsAdmin && request.ConsigneeId != null && request.ConsigneeId != shipper.ConsigneeId) throw Forbidden();
+            var consigneeId = scope.IsAdmin ? request.ConsigneeId ?? shipper.ConsigneeId : shipper.ConsigneeId;
+            var consignee = consigneeId is int cid ? (await parties.GetReferenceAsync(cid, ct))?.Consignee : null;
+            if (consigneeId != null && consignee?.Status != BusinessStatus.Active) throw new BusinessException(400, "invalid_consignee", "Select an active consignee.");
+            var item = new ContainerRegistration { Shipper = shipper, ShipperId = shipper.UniqueId, ConsigneeId = consigneeId, Consignee = consignee };
             await Apply(item, request, ct); item.Code = "KD-" + (await repository.NextNumberAsync(ct)).ToString("D6");
-            repository.Add(item); await unitOfWork.SaveAsync(actor.UserId, actor.Subject, "Register container", ct); return item.ToResponse();
+            repository.Add(item);
+            if(notifications!=null)await notifications.AddContainerCreatedAsync(item,ct);
+            await unitOfWork.SaveAsync(actor.UserId, actor.Subject, "Register container", ct); return item.ToResponse();
         }, ct);
     }
     public Task<ContainerResponse> UpdateAsync(int id, long version, ContainerRequest request, CancellationToken ct)
@@ -81,6 +87,7 @@ public sealed partial class ContainerService(IContainerRepository repository, IP
         {
             var item = await Find(id, ct); await Writable(item, version, ct);
             if (request.ShipperId != null && request.ShipperId != item.ShipperId) throw new BusinessException(409, "immutable_shipper", "A registration cannot be moved to another shipper.");
+            if (request.ConsigneeId != null && request.ConsigneeId != item.ConsigneeId) throw new BusinessException(409, "immutable_consignee", "The consignee cannot be changed after registration.");
             await Apply(item, request, ct); item.Version++; await unitOfWork.SaveAsync(actor.UserId, actor.Subject, "Edit container registration", ct); return item.ToResponse();
         }, ct);
     }
@@ -107,8 +114,9 @@ public sealed partial class ContainerService(IContainerRepository repository, IP
     }
     public async Task<PagedResponse<ContainerOption>> OptionsAsync(string kind, int page, int size, CancellationToken ct)
     {
-        ServiceValidation.Page(page, size); if (kind is not ("ports" or "shippers" or "tracking-shippers")) throw new BusinessException(400, "invalid_options", "Unknown container options.");
-        var (items, total) = await repository.OptionsAsync(kind, await Scope(ct), page, size, ct); return new(items, total, page, size);
+        ServiceValidation.Page(page, size); if (kind is not ("ports" or "shippers" or "tracking-shippers" or "consignees")) throw new BusinessException(400, "invalid_options", "Unknown container options.");
+        var scope = await Scope(ct); if (kind == "consignees" && !scope.IsAdmin && scope.ShipperId == null) throw Forbidden();
+        var (items, total) = await repository.OptionsAsync(kind, scope, page, size, ct); return new(items, total, page, size);
     }
     public async Task RequireUploadAsync(int id, long version, CancellationToken ct) => await Writable(await Find(id, ct), version, ct);
     public Task<ContainerResponse> AddFileAsync(int id, long version, PreparedContainerFile file, ContainerFileKind kind, CancellationToken ct) => unitOfWork.InTransactionAsync(async () =>

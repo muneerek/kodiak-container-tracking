@@ -1,6 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {overviewApi,localBusinessDate,attentionReason,distributionSegments} from '../src/services/overview-api.js';
+
+test('activity feed requests four records per page independently of overview totals',async()=>{
+ const calls=[];const api=overviewApi(async path=>{calls.push(path);return {items:[],totalCount:9};});await api.activity();await api.activity(2);
+ assert.equal(calls[0],'/dashboard/overview/activity?page=1&pageSize=4');assert.equal(calls[1],'/dashboard/overview/activity?page=2&pageSize=4');
+});
 test('overview supplies the local business date rather than a UTC date',async()=>{
  const now=new Date(2026,9,26,0,15);assert.equal(localBusinessDate(now),'2026-10-26');
  const api=overviewApi(async path=>{assert.equal(path,'/dashboard/overview?date=2026-10-26');return {counts:{total:6}};});

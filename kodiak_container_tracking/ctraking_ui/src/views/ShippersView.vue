@@ -8,7 +8,7 @@ import ConsigneeSelect from '../components/ConsigneeSelect.vue';
 import { shipperApi } from '../services/shipper-api.js';
 const { session, request } = useAuth();
 const api = shipperApi(request);
-const isAdmin = computed(() => session.value?.user.userType === 1);
+const isAdmin = computed(() => [1,4].includes(session.value?.user.userType));
 const categories = ref([]); const editorKey = ref(0); const pendingLogo = ref(undefined); const cropping = ref(false);
 const consigneeOption = computed(() => selected.value?.consignee ? { id: selected.value.consignee.consigneeId, code: selected.value.consignee.uniqueCode, name: selected.value.consignee.companyName } : null);
 const search = ref(''); let searchTimer; let loadId = 0;

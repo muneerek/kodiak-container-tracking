@@ -2,6 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApiClient } from '../src/services/http-client.js';
 import { employeeApi } from '../src/services/employee-api.js';
+
+test('employee login creation reset and resend use the correct linked routes and account version',async()=>{
+ const calls=[];const api=employeeApi(async(path,options)=>{calls.push({path,options});return {};});const login={userName:'employee.login',password:'temporary-password',confirmPassword:'temporary-password',sendEmail:true};
+ await api.createWithLogin({employee:{firstName:'Test'},login});await api.logins(7);await api.addLogin(7,login);await api.resetLogin(7,12,'4',login);await api.resendEmail(7,12);
+ assert.equal(calls[0].path,'/employees/with-login');assert.deepEqual(calls[0].options.body.login,login);assert.equal(calls[1].path,'/employees/7/logins');assert.equal(calls[2].path,'/employees/7/login');assert.equal(calls[2].options.method,'POST');
+ assert.equal(calls[3].path,'/employees/7/logins/12');assert.equal(calls[3].options.method,'PUT');assert.equal(calls[3].options.version,'4');assert.equal(calls[4].path,'/employees/7/logins/12/resend');assert.equal(calls[4].options.body,undefined);
+});
 test('updates and deletes send quoted If-Match and bearer authorization', async()=>{
  const original=globalThis.fetch;const calls=[];
  globalThis.fetch=async(url,options)=>{calls.push({url,options});return Response.json({uniqueId:7});};

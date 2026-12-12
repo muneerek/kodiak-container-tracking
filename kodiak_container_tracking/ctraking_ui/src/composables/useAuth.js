@@ -43,6 +43,7 @@ export function useAuth() {
       if(session.value && details.uniqueId === session.value.user.linkedUniqueId)
         session.value = {...session.value,user:{...session.value.user,details}};
     },
+    passwordChanged() { clearSession('Your password has been changed. Please sign in with your new password.'); },
     async signIn(userName, password) { notice.value = ''; acceptSession(await authRequest('login', { userName: userName.trim(), password })); },
     async signOut() {
       clearTimeout(refreshTimer);

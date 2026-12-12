@@ -83,6 +83,36 @@ public sealed class ContainerRegistrationTests
         }
         finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
+    [Fact]
+    public async Task Employee_can_select_companies_and_shipper_cannot_override_them()
+    {
+        using var factory = new ApiFactory(useJwt: true); using var admin = factory.CreateApiClient(false);
+        await factory.SeedAdminAsync(); await Login(admin, "superadmin"); var ports = await Ports(admin);
+        var first = await UserManagementApiTests.CreateMaster(admin, 2);
+        var second = (await (await admin.PostAsJsonAsync("/api/consignees", TestData.Consignee("Second consignee"))).Content.ReadFromJsonAsync<PartyResponse>())!.UniqueId;
+        await Register(admin, "owner", first); await Register(admin, "other", null);
+        var options = (await admin.GetFromJsonAsync<PagedResponse<Kodiak.ContainerTracking.DataAccess.Repositories.ContainerOption>>("/api/containers/options/shippers"))!;
+        var ownerId = options.Items.Single(x => x.Name == "owner company").Id;
+        var otherId = options.Items.Single(x => x.Name == "other company").Id;
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/employees/with-login", new CreateEmployeeWithLoginRequest(TestData.Employee(), new EmployeeLoginRequest("ops", TestData.Password, TestData.Password, false)))).StatusCode);
+        using var employee = factory.CreateApiClient(false); await Login(employee, "ops");
+        Assert.Equal(2, (await employee.GetFromJsonAsync<PagedResponse<Kodiak.ContainerTracking.DataAccess.Repositories.ContainerOption>>("/api/containers/options/consignees"))!.TotalCount);
+        foreach (var shipper in new[] { ownerId, otherId }) {
+            var response = await employee.PostAsJsonAsync("/api/containers", Input(ports.Origin, ports.Destination, shipper) with { ConsigneeId = second });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode); var entry = (await response.Content.ReadFromJsonAsync<ContainerResponse>())!;
+            Assert.Equal(shipper, entry.ShipperId); Assert.Equal(second, entry.ConsigneeId);
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, (await employee.PostAsJsonAsync("/api/containers", Input(ports.Origin, ports.Destination, ownerId) with { ConsigneeId = 999999 })).StatusCode);
+        using var owner = factory.CreateApiClient(false); await Login(owner, "owner");
+        var linked = (await owner.GetFromJsonAsync<PagedResponse<Kodiak.ContainerTracking.DataAccess.Repositories.ContainerOption>>("/api/containers/options/consignees"))!;
+        Assert.Equal(first, Assert.Single(linked.Items).Id); Assert.Equal(1, linked.TotalCount);
+        using var other = factory.CreateApiClient(false); await Login(other, "other");
+        Assert.Empty((await other.GetFromJsonAsync<PagedResponse<Kodiak.ContainerTracking.DataAccess.Repositories.ContainerOption>>("/api/containers/options/consignees"))!.Items);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync("/api/containers", Input(ports.Origin, ports.Destination, otherId))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await owner.PostAsJsonAsync("/api/containers", Input(ports.Origin, ports.Destination) with { ConsigneeId = second })).StatusCode);
+        var own = await owner.PostAsJsonAsync("/api/containers", Input(ports.Origin, ports.Destination));
+        Assert.Equal(HttpStatusCode.Created, own.StatusCode); Assert.Equal(first, (await own.Content.ReadFromJsonAsync<ContainerResponse>())!.ConsigneeId);
+    }
     private static async Task Register(HttpClient client, string name, int? consignee)
     { Assert.Equal(HttpStatusCode.Created, (await client.PostAsJsonAsync("/api/registration/shippers", new ShipperRegistrationRequest(name + " company", name, name + "@example.com", "+919876543210", "Address", consignee, name, TestData.Password, TestData.Password))).StatusCode); }
     private static async Task Login(HttpClient client, string name)
@@ -90,3 +120,4 @@ public sealed class ContainerRegistrationTests
     private static HttpRequestMessage Upload(string path, string version, string name, byte[] bytes, int kind)
     { var body = new MultipartFormDataContent(); body.Add(new ByteArrayContent(bytes), "file", name); body.Add(new StringContent(kind.ToString()), "kind"); var request = new HttpRequestMessage(HttpMethod.Post, path + "/files") { Content = body }; request.Headers.Add("If-Match", $"\"{version}\""); return request; }
 }
+

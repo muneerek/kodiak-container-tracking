@@ -6,7 +6,7 @@ public sealed class ApplicationUserConfiguration : IEntityTypeConfiguration<Appl
 {
     public void Configure(EntityTypeBuilder<ApplicationUser> b)
     {
-        b.ToTable("applicationUser", t => t.HasCheckConstraint("ck_user_type", "\"userType\" IN (0, 1, 2, 3)"));
+        b.ToTable("applicationUser", t => t.HasCheckConstraint("ck_user_type", "\"userType\" IN (0, 1, 2, 3, 4)"));
         b.HasKey(x => x.AppUserId);
         b.Property(x => x.UserName).HasMaxLength(256).IsRequired();
         b.Property(x => x.NormalizedUserName).HasMaxLength(256).IsRequired();

@@ -17,7 +17,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Kodiak.ContainerTracking.Tests;
 
-public sealed class ApiFactory(bool useJwt = false, Dictionary<string, string?>? settings = null) : WebApplicationFactory<Program>
+public sealed class ApiFactory(bool useJwt = false, Dictionary<string, string?>? settings = null, Kodiak.ContainerTracking.Business.Services.ICredentialMailer? mailer = null, Kodiak.ContainerTracking.Business.Services.IEmployeeCredentialMailer? employeeMailer = null) : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection connection = new("Data Source=:memory:;Foreign Keys=True");
 
@@ -39,6 +39,8 @@ public sealed class ApiFactory(bool useJwt = false, Dictionary<string, string?>?
             services.RemoveAll<DbContextOptions<TrackingDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<TrackingDbContext>>();
             services.AddDbContext<TrackingDbContext>(options => options.UseSqlite(connection));
+            if(mailer!=null){services.RemoveAll<Kodiak.ContainerTracking.Business.Services.ICredentialMailer>();services.AddSingleton(mailer);}
+            if(employeeMailer!=null){services.RemoveAll<Kodiak.ContainerTracking.Business.Services.IEmployeeCredentialMailer>();services.AddSingleton(employeeMailer);}
             if (useJwt) return;
             services.AddAuthentication(options =>
             {
@@ -87,7 +89,7 @@ internal sealed class TestAuthenticationHandler(IOptionsMonitor<AuthenticationSc
     {
         var access = Request.Headers["X-Test-Access"].ToString();
         if (access.Length == 0) return Task.FromResult(AuthenticateResult.NoResult());
-        var claims = new List<Claim> { new("sub", "integration-test-admin"), new("user_type", "1") };
+        var claims = new List<Claim> { new("sub", "integration-test-admin"), new("user_type", access=="employee"?"0":access=="consignee"?"2":"1") };
         if (access == "admin" || access == "ordinary-admin")
         {
             claims.Add(new Claim("permission", "users.manage"));

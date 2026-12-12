@@ -10,7 +10,7 @@ public sealed partial class EmployeePhotoStorage(IWebHostEnvironment environment
     private string Root => Path.GetFullPath(options.Value.RootPath, environment.ContentRootPath);
     public async Task<string> SaveAsync(Stream content, CancellationToken ct, string folder = "employees")
     {
-        if (folder is not ("employees" or "shippers")) throw new ArgumentOutOfRangeException(nameof(folder));
+        if (folder is not ("employees" or "shippers" or "consignees")) throw new ArgumentOutOfRangeException(nameof(folder));
         using var buffer = new MemoryStream();
         var chunk = new byte[81920]; int count;
         while ((count = await content.ReadAsync(chunk, ct)) > 0)
@@ -45,6 +45,6 @@ public sealed partial class EmployeePhotoStorage(IWebHostEnvironment environment
         if (!PhotoPath().IsMatch(relativePath)) return null;
         return Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
     }
-    [GeneratedRegex(@"^(employees|shippers)/[a-f0-9]{32}\.(jpg|png)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(employees|shippers|consignees)/[a-f0-9]{32}\.(jpg|png)$", RegexOptions.CultureInvariant)]
     private static partial Regex PhotoPath();
 }

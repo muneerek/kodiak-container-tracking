@@ -15,6 +15,7 @@ public interface IPartyService
     Task<PartyResponse> DeactivateConsigneeAsync(long id, long version, CancellationToken ct);
     Task<PartyResponse> CreateCompanyAsync(PartyType type, CompanyRequest request, CancellationToken ct);
     Task<PartyResponse> UpdateCompanyAsync(PartyType type, long id, long version, CompanyRequest request, CancellationToken ct);
+    Task<PartyResponse> SetConsigneeLogoAsync(long id,long version,string? path,CancellationToken ct);
     Task<PartyResponse> SetShipperLogoAsync(long id, long version, string? path, CancellationToken ct);
     Task<PartyResponse> DeactivateShipperAsync(long id, long version, CancellationToken ct);
     Task<PartyResponse> CreateShipperAsync(ShipperRequest request, CancellationToken ct);

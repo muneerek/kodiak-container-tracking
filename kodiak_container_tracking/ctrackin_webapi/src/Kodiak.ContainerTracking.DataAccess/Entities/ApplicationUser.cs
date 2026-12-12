@@ -1,6 +1,6 @@
 namespace Kodiak.ContainerTracking.DataAccess.Entities;
 
-public enum UserType { Normal = 0, Admin = 1, Consignee = 2, Shipper = 3 }
+public enum UserType { Normal = 0, Admin = 1, Consignee = 2, Shipper = 3, Employee = 4 }
 public enum PartyType { Employee = 1, Consignee = 2, Shipper = 3 }
 public enum EmployeeStatus { Active = 1, Terminated = 2 }
 public enum BusinessStatus { Active = 1, Blacklisted = 2 }

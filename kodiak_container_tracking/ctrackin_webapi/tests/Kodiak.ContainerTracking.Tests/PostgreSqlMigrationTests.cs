@@ -29,13 +29,24 @@ public sealed class PostgreSqlMigrationTests
         var partyService = new PartyService(parties, masters, users, work, actor, Options.Create(new UniqueCodeOptions()), new TechnicalAccountAccess(users,actor), new ShipperAccess(users,actor));
         var consignee = await partyService.CreateCompanyAsync(PartyType.Consignee,TestData.Consignee(),default);
         var shipper = await partyService.CreateShipperAsync(TestData.Shipper(consignee.UniqueId),default);
-        var service = new ContainerService(new ContainerRepository(db),parties,masters,users,work,actor,Options.Create(new ContainerStorageOptions()));
+        var recipientId=await Bootstrap(db).EnsureSuperAdminAsync(default);
+        var notificationRepository=new NotificationRepository(db);
+        var service = new ContainerService(new ContainerRepository(db),parties,masters,users,work,actor,Options.Create(new ContainerStorageOptions()),notificationRepository);
         var item = await service.CreateAsync(new Kodiak.ContainerTracking.Business.Contracts.ContainerRequest("40HC","Cargo",100,10,origin.Id,destination.Id,new(2026,1,1),new(2026,11,10),ShipperId:shipper.UniqueId),default);
+        Assert.Equal(1,await notificationRepository.UnreadAsync(recipientId,default));
+        var notification=Assert.Single((await notificationRepository.ListAsync(recipientId,1,10,false,default)).Items);
+        Assert.Equal(item.Id,notification.ContainerId);Assert.True(await notificationRepository.ReadAsync(recipientId,notification.Id,default));
+        Assert.Equal(0,await notificationRepository.UnreadAsync(recipientId,default));
         var updated = await service.UpdateTrackingAsync(item.Id,long.Parse(item.Version),new Kodiak.ContainerTracking.Business.Contracts.ContainerTrackingRequest(ContainerTrackingStatus.InTransit,DateTimeOffset.UtcNow.AddMinutes(-1),"At sea",new(2026,11,10)),
             new[] { new PreparedContainerFile("containers/test.pdf","evidence.pdf","application/pdf",100) },default);
         var entry = Assert.Single(updated.TrackingEvents); Assert.Equal(entry.Id,Assert.Single(updated.Files).TrackingEventId);
         db.ChangeTracker.Clear(); var loaded = await service.GetAsync(item.Id,default);
         Assert.Equal(ContainerTrackingStatus.InTransit,loaded.TrackingStatus); Assert.Single(Assert.Single(loaded.TrackingEvents).Files);
+        var activityRepo=new OverviewRepository(db);
+        var firstActivity=await activityRepo.ActivityAsync(new ContainerScope(true),1,1,default);
+        var secondActivity=await activityRepo.ActivityAsync(new ContainerScope(true),2,1,default);
+        Assert.Equal(2,firstActivity.Total);Assert.Equal("tracking",Assert.Single(firstActivity.Items).Kind);Assert.Equal("registration",Assert.Single(secondActivity.Items).Kind);
+        Assert.Equal(0,(await activityRepo.ActivityAsync(new ContainerScope(false,shipper.UniqueId+10000),1,4,default)).Total);
         var dashboard = await new OverviewRepository(db).ReadAsync(DateOnly.FromDateTime(DateTime.UtcNow),default);
         Assert.Equal(1,dashboard.Counts.Total);Assert.Equal(1,dashboard.Counts.InTransit);Assert.Equal(1,dashboard.Counts.Routes);
         Assert.Equal(1,Assert.Single(dashboard.Stages).Count);Assert.Single(dashboard.Recent);Assert.Equal("tracking",dashboard.Activity[0].Kind);
@@ -81,6 +92,8 @@ public sealed class PostgreSqlMigrationTests
         await db.Database.ExecuteSqlRawAsync(script);
         await db.Database.ExecuteSqlRawAsync(script);
         Assert.Equal(0, await db.Users.CountAsync());
+        Assert.Equal(0, await db.SmtpEmailConfigurations.CountAsync());
+        Assert.Equal(0, await db.ConsigneeLoginEmails.CountAsync());
         Assert.True(await Bootstrap(db).EnsureSuperAdminAsync(default) > 0);
     });
     [PostgreSqlFact]
@@ -113,7 +126,7 @@ public sealed class PostgreSqlMigrationTests
         await db.Database.MigrateAsync();
         var user = await new UserManagementRepository(db).GetUserAsync(101, default); Assert.NotNull(user);
         Assert.Equal(101, user.AppUserId); Assert.Equal(101, user.LinkedUniqueId); Assert.Equal("EMP-000001", user.LinkedUniqueCode);
-        Assert.Equal(UserType.Normal, user.UserType); Assert.Equal("legacy-password-hash", user.UserPassword); Assert.Equal("101", user.CreatedBy);
+        Assert.Equal(UserType.Employee, user.UserType); Assert.Equal("legacy-password-hash", user.UserPassword); Assert.Equal("101", user.CreatedBy);
         Assert.Equal(17, Assert.Single(user.RoleMappings).MappingRoleId); Assert.Equal(new DateOnly(1990, 1, 1), user.Reference.Employee!.Dob);
         var archived = await db.Database.SqlQueryRaw<string>("SELECT data->>'gender' AS \"Value\" FROM ctracking.\"legacyStructureArchive\" WHERE \"sourceTable\" = 'Employees' AND \"sourceId\" = 101").SingleAsync();
         Assert.Equal("Female", archived); var admin = await Bootstrap(db).EnsureSuperAdminAsync(default); Assert.True(admin > 101);
@@ -154,3 +167,4 @@ public sealed class PostgreSqlMigrationTests
         }
     }
 }
+

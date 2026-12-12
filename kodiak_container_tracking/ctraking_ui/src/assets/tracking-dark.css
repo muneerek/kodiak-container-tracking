@@ -1,0 +1,292 @@
+/* Tracking directory and journey details share one readable dark palette. */
+html[data-theme="dark"] .tracking-workspace,
+html[data-theme="dark"] .tracking-update-dialog {
+  --tracking-surface: #253f59;
+  --tracking-inset: #1c344c;
+  --tracking-text: #f2f7fc;
+  --tracking-muted: #c1d2e2;
+  --tracking-border: #52708a;
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.panel, .tracking-empty) {
+  background: var(--tracking-surface);
+  border-color: var(--tracking-border);
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-panel-header, .tracking-card-top) {
+  background: transparent;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-empty h1, .tracking-empty h2, .tracking-panel-header h2, .tracking-journey-card h2, .tracking-card-route strong, .tracking-card-footer strong, .tracking-event-title h3, .tracking-shipment-details dd, .tracking-document-row strong) {
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-page-heading p:not(.eyebrow), .tracking-detail-heading p, .tracking-empty p, .tracking-card-reference, .tracking-card-route small, .tracking-card-location, .tracking-card-footer small, .tracking-results-heading, .tracking-options-note, .tracking-panel-header p, .tracking-event-location, .tracking-event-title time, .tracking-event-content>small, .tracking-shipment-details dt, .tracking-document-row small, .tracking-no-documents) {
+  color: var(--tracking-muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-card-route strong {
+  font-size: 15px;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-panel-header h2, .tracking-empty h2) {
+  font-size: 18px;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-event-title h3 {
+  font-size: 16px;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.text-btn, .tracking-card-actions .text-btn, .tracking-card-update, .tracking-back) {
+  color: #75def5;
+  font-size: 14px;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-search, .tracking-toolbar>select, .tracking-pagination select) {
+  background: var(--tracking-inset);
+  border-color: #6a89a3;
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-search input {
+  background: transparent;
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-search input::placeholder {
+  color: #bed0e1;
+  opacity: 1;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-search>svg, .tracking-search .icon-btn) {
+  color: #b8d5e9;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-toolbar select option {
+  background: var(--tracking-inset);
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-search:focus-within {
+  border-color: #75def5;
+  box-shadow: 0 0 0 3px #75def52b;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-journey-card {
+  --tracking-card-surface: #253f59;
+  background: var(--tracking-card-surface);
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-journey-card:hover,
+html[data-theme="dark"] .tracking-workspace .tracking-journey-card:focus-within {
+  --tracking-card-surface: #2d4b65;
+  border-color: #8bb6d1;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-journey-card h2 button:hover {
+  color: #8ae4f8;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-route-line {
+  border-color: #7ea8c3;
+  color: #93dff5;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-route-line svg {
+  background: var(--tracking-card-surface);
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-ship-icon, .tracking-event-node) {
+  background: #2b506e;
+  color: #91e2fa;
+  border-color: #608ba8;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-full-timeline .latest .tracking-event-node {
+  background: #245d7b;
+  border-color: #7ed6f3;
+  color: #b1f0ff;
+  box-shadow: 0 0 0 3px #7ed6f31c;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-mini-progress span {
+  background: #516b83;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-mini-progress .complete {
+  background: #51c6eb;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-mini-progress .complete.held {
+  background: #f2c16e;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-card-footer, .tracking-pagination, .tracking-shipment-details dl>div, .tracking-document-row) {
+  border-color: #4b6982;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-shipment-details dd {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-full-timeline>li:not(:last-child)::before {
+  background: #62829d;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-event-description {
+  background: var(--tracking-inset);
+  color: #e1edf7;
+  border-color: #4b6982;
+  font-size: 14px;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-timeline-note, .tracking-team-note) {
+  background: var(--tracking-inset);
+  color: #c5deed;
+  border-color: #4b6982;
+  font-size: 13px;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-team-note h3 {
+  color: #a0e8f9;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-team-note p, .tracking-team-note>span) {
+  color: #c5deed;
+  font-size: 14px;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-event-documents button, .tracking-latest-label, .count-pill) {
+  background: #2b5675;
+  color: #b5ecff;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.tracking-document-row:hover, .tracking-document-row:focus-visible, .tracking-event-documents button:hover) {
+  background: #304e69;
+  color: #a7eafa;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-hero-stages li {
+  color: #c5daea;
+  font-size: 13px;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-hero-stages li.current {
+  color: #b5efff;
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .tracking-workspace .tracking-overdue,
+html[data-theme="dark"] .tracking-workspace .tracking-card-footer .tracking-overdue {
+  color: #ffd08a;
+}
+
+html[data-theme="dark"] .tracking-workspace :is(.btn.secondary, .tracking-pagination) {
+  color: #deedf8;
+}
+
+/* The update dialog is also opened from Containers, outside TrackingView. */
+html[data-theme="dark"] .tracking-update-dialog,
+html[data-theme="dark"] .tracking-update-dialog .modal-body {
+  background: var(--tracking-surface);
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(.modal-header, .modal-footer) {
+  background: var(--tracking-inset);
+  border-color: var(--tracking-border);
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(.tracking-audit-note, .tracking-no-files, .tracking-hold, .container-file-list li) {
+  background: var(--tracking-inset);
+  border-color: #60839e;
+  color: #d6e8f5;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+html[data-theme="dark"] .tracking-update-dialog .tracking-audit-note>svg {
+  color: #8ae0f8;
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(.tracking-update-fields>label, .tracking-section-heading h3, .container-file-list strong) {
+  color: var(--tracking-text);
+  font-size: 14px;
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(.tracking-update-fields small, .tracking-hold small, .tracking-section-heading p, .container-file-list small) {
+  color: var(--tracking-muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(input:not([type="checkbox"]):not([type="file"]), select, textarea) {
+  background: #304e68;
+  border-color: #6a89a3;
+  color: var(--tracking-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(input, textarea)::placeholder {
+  color: #bdcede;
+  opacity: 1;
+  font-weight: 400;
+}
+
+html[data-theme="dark"] .tracking-update-dialog select option {
+  background: var(--tracking-inset);
+  color: var(--tracking-text);
+}
+
+html[data-theme="dark"] .tracking-update-dialog .business-date-field>svg {
+  color: #c3ddec;
+}
+
+html[data-theme="dark"] .tracking-update-dialog .tracking-upload-section {
+  border-color: #4b6982;
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(.tracking-existing-files summary, .icon-btn) {
+  color: #9be5f8;
+}
+
+html[data-theme="dark"] .tracking-update-dialog .btn.secondary {
+  background: #304e68;
+  color: #e4f1fb;
+  border-color: #6a89a3;
+}
+
+html[data-theme="dark"] .tracking-update-dialog :is(.btn.secondary:hover, .container-file-list li:hover) {
+  background: #3b607c;
+}
+
+/* Container detail timeline uses the same dark surfaces as the journey screen. */
+html[data-theme="dark"] .container-tracking-summary {
+  border-color: #55748d;
+}
+html[data-theme="dark"] .container-tracking-summary .shipment-event-note {
+  background: #203c53;
+  color: #e7f2fb;
+  border: 1px solid #4b6b84;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+html[data-theme="dark"] .container-tracking-summary .shipment-timeline p:not(.shipment-event-note),
+html[data-theme="dark"] .container-tracking-summary .shipment-timeline small,
+html[data-theme="dark"] .container-tracking-summary .shipment-event-heading time {
+  color: #b9cfdf;
+}
+html[data-theme="dark"] .container-tracking-summary .shipment-timeline>li {
+  border-color: #557b96;
+}
+html[data-theme="dark"] .container-tracking-summary .shipment-event-files button {
+  background: #203c53;
+  color: #98e6f7;
+  border: 1px solid #4b6b84;
+}

@@ -7,7 +7,7 @@ import { useAuth } from '../composables/useAuth.js';
 import { validateImageUpload, fitImageRect } from '../services/image-upload.js';
 const props=defineProps({employeeId:Number,path:String,readonly:Boolean,resource:{type:String,default:'employees'},label:{type:String,default:'Employee photo'}});
 const emit=defineEmits(['change','editing']);const {request:apiRequest}=useAuth();
-const isLogo=computed(()=>props.resource==='shippers');const imageKind=computed(()=>isLogo.value?'logo':'photo');
+const isLogo=computed(()=>['shippers','consignees'].includes(props.resource));const imageKind=computed(()=>isLogo.value?'logo':'photo');
 const input=ref(null),preview=ref(''),source=ref(''),cropper=ref(null),error=ref(''),working=ref(false),ready=ref(false),dragging=ref(false),loading=ref(false);
 const originalImage=shallowRef(null);let generation=0,request,hasDraft=false,disposed=false;
 function revoke(url){if(url)URL.revokeObjectURL(url);}
