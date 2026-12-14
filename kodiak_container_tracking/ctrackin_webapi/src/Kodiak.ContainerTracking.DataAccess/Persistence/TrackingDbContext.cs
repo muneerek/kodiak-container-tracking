@@ -5,6 +5,7 @@ namespace Kodiak.ContainerTracking.DataAccess.Persistence;
 
 public sealed class TrackingDbContext(DbContextOptions<TrackingDbContext> options) : DbContext(options)
 {
+    public DbSet<EmailHistory> EmailHistory => Set<EmailHistory>();
     public DbSet<ApplicationNotification> Notifications => Set<ApplicationNotification>();
     public DbSet<SmtpEmailConfiguration> SmtpEmailConfigurations => Set<SmtpEmailConfiguration>();
     public DbSet<ConsigneeLoginEmail> ConsigneeLoginEmails => Set<ConsigneeLoginEmail>();

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, reactive, ref, watch, onBeforeUnmount } from 'vue';
-import { Boxes, ShieldCheck, LogOut, CheckCircle2, LayoutDashboard, UsersRound, ChevronDown, ChevronRight, Menu, X, LockKeyhole, Tags, Building2, Truck, MapPinned, Route, Settings, ChartNoAxesCombined } from 'lucide-vue-next';
+import { Boxes, ShieldCheck, LogOut, CheckCircle2, LayoutDashboard, UsersRound, ChevronDown, ChevronRight, Menu, X, LockKeyhole, Tags, Building2, Truck, MapPinned, Route, Settings, Mail, ChartNoAxesCombined } from 'lucide-vue-next';
 import { useAuth } from '../composables/useAuth.js';
 import EmployeesView from './EmployeesView.vue';
 import BusinessCategoriesView from './BusinessCategoriesView.vue';
@@ -11,6 +11,7 @@ import ContainersView from './ContainersView.vue';
 import TrackingView from './TrackingView.vue';
 import OverviewView from './OverviewView.vue';
 import SettingsView from './SettingsView.vue';
+import EmailView from './EmailView.vue';
 import ReportsView from './ReportsView.vue';
 import NotificationBell from '../components/NotificationBell.vue';
 import ChangePasswordDialog from '../components/ChangePasswordDialog.vue';
@@ -38,12 +39,12 @@ watch(() => [user.value?.linkedUniqueId, user.value?.details?.logo, user.value?.
   } catch { /* Initials remain visible when an image is unavailable. */ }
 }, { immediate: true });
 onBeforeUnmount(() => { avatarGeneration++; clearAvatar(); });
-const title = computed(() => ({ overview: 'Overview', containers: 'Containers', tracking: 'Tracking', employees: 'Employees', categories: 'Business categories', locations: 'Location directory', consignees: 'Consignees', shippers: user.value?.userType === 3 ? 'My shipper details' : 'Shippers', account: 'My account', settings: 'Settings', reports: 'Reports' })[page.value]);
+const title = computed(() => ({ overview: 'Overview', containers: 'Containers', tracking: 'Tracking', employees: 'Employees', categories: 'Business categories', locations: 'Location directory', consignees: 'Consignees', shippers: user.value?.userType === 3 ? 'My shipper details' : 'Shippers', account: 'My account', email: 'Email', settings: 'Settings', reports: 'Reports' })[page.value]);
 const sections = computed(() => [
   { id: 'workspace', label: 'Workspace', items: [{ id: 'overview', label: 'Overview', icon: LayoutDashboard }, ...([1, 2, 3, 4].includes(user.value?.userType) ? [{ id: 'containers', label: 'Containers', icon: Boxes }, { id: 'tracking', label: 'Tracking', icon: Route }] : [])] },
   { id: 'management', label: 'Management', items: [1,4].includes(user.value?.userType) ? [{ id: 'employees', label: 'Employees', icon: UsersRound }, { id: 'consignees', label: 'Consignees', icon: Building2 }, { id: 'shippers', label: 'Shippers', icon: Truck }, { id: 'categories', label: 'Business categories', icon: Tags }, { id: 'locations', label: 'Location directory', icon: MapPinned }] : [] },
   { id: 'reports', label: 'Reports', items: [0,1,4].includes(user.value?.userType) ? [{id:'reports',label:'Business reports',icon:ChartNoAxesCombined}] : [] },
-  { id: 'security', label: 'Security', items: [2,3].includes(user.value?.userType) ? [] : [{ id: 'account', label: 'My account', icon: LockKeyhole }, ...([1,4].includes(user.value?.userType) ? [{id:'settings',label:'Settings',icon:Settings}] : [])] }
+  { id: 'security', label: 'Security', items: [2,3].includes(user.value?.userType) ? [] : [{ id: 'account', label: 'My account', icon: LockKeyhole }, ...([1,4].includes(user.value?.userType) ? [{id:'email',label:'Email',icon:Mail}] : []), ...([1,4].includes(user.value?.userType) ? [{id:'settings',label:'Settings',icon:Settings}] : [])] }
 ]);
 function openTracking(status = '', id = null, shipperId = null) { go('tracking'); trackingInitialStatus.value = status; trackingInitialId.value = id; trackingInitialShipper.value = shipperId; }
 function go(id) { trackingInitialShipper.value = null; trackingInitialStatus.value = ''; trackingInitialId.value = null; containerCreateOnOpen.value = false; page.value = id; mobileNav.value = false; }
@@ -67,6 +68,7 @@ async function logout() { busy.value = true; error.value = ''; try { await signO
       <main class="application-main"><p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <OverviewView v-if="page === 'overview' && [1,2,3,4].includes(user.userType)" @register="go('containers'); containerCreateOnOpen = true" @tracking="openTracking($event)" @journey="openTracking('',$event)" @shipper="openTracking('',null,$event)" />
         <ReportsView v-else-if="page === 'reports' && [0,1,4].includes(user.userType)" />
+        <EmailView v-else-if="page === 'email' && [1,4].includes(user.userType)" />
         <SettingsView v-else-if="page === 'settings' && [1,4].includes(user.userType)" />
         <EmployeesView v-else-if="page === 'employees' && [1,4].includes(user.userType)" />
         <ContainersView v-else-if="page === 'containers' && [1, 2, 3, 4].includes(user.userType)" :create-on-open="containerCreateOnOpen" />

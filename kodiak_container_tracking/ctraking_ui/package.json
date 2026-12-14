@@ -7,7 +7,7 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test tests/auth-api.test.js tests/employee-api.test.js tests/registration-api.test.js tests/session-restoration.test.js tests/business-category-api.test.js tests/consignee-api.test.js tests/shipper-api.test.js tests/location-master-api.test.js tests/container-api.test.js tests/container-tracking.test.js tests/tracking-directory.test.js tests/overview-api.test.js tests/company-profile-api.test.js tests/image-upload.test.js tests/email-settings-api.test.js tests/reports.test.js tests/notifications-api.test.js"
+    "test": "node --test tests/auth-api.test.js tests/employee-api.test.js tests/registration-api.test.js tests/session-restoration.test.js tests/business-category-api.test.js tests/consignee-api.test.js tests/shipper-api.test.js tests/location-master-api.test.js tests/container-api.test.js tests/container-tracking.test.js tests/tracking-directory.test.js tests/overview-api.test.js tests/company-profile-api.test.js tests/image-upload.test.js tests/email-settings-api.test.js tests/reports.test.js tests/notifications-api.test.js tests/email-history-api.test.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",

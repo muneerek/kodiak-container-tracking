@@ -81,6 +81,7 @@ builder.Services.AddScoped<ICompanyProfileService, CompanyProfileService>();
 builder.Services.AddScoped<ConsigneeAccountService>();
 builder.Services.AddScoped<EmployeeAccountService>();
 builder.Services.AddScoped<EmailSettingsService>();
+builder.Services.AddScoped<EmailHistoryService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IReportRepository,ReportRepository>();
 builder.Services.AddScoped<ReportService>();

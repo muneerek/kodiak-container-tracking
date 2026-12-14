@@ -25,7 +25,7 @@ public sealed class EmployeeAccountsTests
         var root=await SignIn(admin,"superadmin",TestData.Password);admin.DefaultRequestHeaders.Authorization=new("Bearer",root.AccessToken);
         var account=(await (await admin.PostAsJsonAsync("/api/employees/with-login",Input())).Content.ReadFromJsonAsync<EmployeeAccountDelivery>())!;Assert.Equal(4,account.Login.UserType);
         using var employee=factory.CreateApiClient(false);var login=await SignIn(employee,"employee.login",TestData.Password);employee.DefaultRequestHeaders.Authorization=new("Bearer",login.AccessToken);Assert.Equal(UserType.Employee,login.User.UserType);
-        foreach(var path in new[]{"/api/dashboard/overview","/api/containers","/api/shippers","/api/consignees","/api/employees","/api/masters/Countries","/api/settings/email","/api/reports/options","/api/roles","/api/users"})Assert.Equal(HttpStatusCode.OK,(await employee.GetAsync(path)).StatusCode);
+        foreach(var path in new[]{"/api/dashboard/overview","/api/containers","/api/shippers","/api/consignees","/api/employees","/api/masters/Countries","/api/settings/email","/api/email/history","/api/reports/options","/api/roles","/api/users"})Assert.Equal(HttpStatusCode.OK,(await employee.GetAsync(path)).StatusCode);
         Assert.Equal(HttpStatusCode.Created,(await employee.PostAsJsonAsync("/api/consignees",TestData.Consignee())).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound,(await employee.GetAsync($"/api/users/{rootId}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK,(await employee.GetAsync($"/api/employees/{account.Employee.UniqueId}/logins")).StatusCode);
@@ -40,6 +40,7 @@ public sealed class EmployeeAccountsTests
         using var scope=factory.Services.CreateScope();var db=scope.ServiceProvider.GetRequiredService<TrackingDbContext>();var user=await db.Users.SingleAsync();var employee=await db.Employees.SingleAsync();
         Assert.Equal(UserType.Employee,user.UserType);Assert.Equal(employee.UniqueId,user.LinkedUniqueId);Assert.Equal(employee.UniqueCode,user.LinkedUniqueCode);Assert.NotEqual(TestData.Password,user.UserPassword);
         Assert.DoesNotContain(TestData.Password,string.Join("",await db.AccessAuditEvents.Select(x=>x.Changes).ToListAsync()));
+        var history=await db.EmailHistory.SingleAsync();Assert.Equal("Sent",history.Status);Assert.Equal(PartyType.Employee,history.PartyType);Assert.Equal("aisha@example.com",history.Recipient);
         Assert.Equal(UserType.Employee,(await SignIn(admin,"employee.login",TestData.Password)).User.UserType);
     }
     [Theory]
