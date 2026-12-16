@@ -312,3 +312,9 @@ The response profile supplies company identity and registration eligibility. Con
 
 Shippers and consignees open their profile editor from the header initials icon. Their sidebar has no profile entry. GET/PUT /api/profile/company resolves the linked company from the authenticated account, requires If-Match for edits, and permits only company name, contact name, email, phone, address and country. Status, codes, consignee links, categories and login credentials are excluded from the request contract. Shipper logo editing continues through the existing authorized logo endpoint. Saved company details update the current header and session display.
 
+# Error logs
+
+The API automatically creates a `Logs` folder in its application content root (`src/Kodiak.ContainerTracking.Api/Logs` during development) and appends warnings, errors and critical failures to `errors-yyyy-MM-dd.txt`. Dates use the server's local time; each entry includes its UTC offset, logger class/category, generated message, exception and inner exception details, and stack trace when available. Request failures also include the endpoint/controller, HTTP method/path, status and trace ID. Database errors logged by Entity Framework are included, as are startup, setup and SMTP exceptions.
+
+Restart the API after deploying this change. Its service account needs write permission to the application's `Logs` folder. If a log write fails, the entry is sent to standard error. Logs are retained until removed by the administrator. Request bodies, authorization headers and SMTP passwords are not explicitly logged; restrict access to logs because exception details may contain operational data. Browser-only JavaScript errors are outside this backend logging scope.
+

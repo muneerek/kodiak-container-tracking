@@ -16,6 +16,10 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Microsoft.AspNetCore.Authorization;
 
+var builder = WebApplication.CreateBuilder(args);
+using var errorLogs = new DailyFileLoggerProvider(Path.Combine(builder.Environment.ContentRootPath, "Logs"));
+try
+{
 SetupRequest? setupRequest = null;
 if (args.Contains("--setup-task", StringComparer.Ordinal))
 {
@@ -31,11 +35,11 @@ if (args.Contains("--setup-task", StringComparer.Ordinal))
             return;
         }
     } catch (Exception e) {
+        errorLogs.CreateLogger("SetupTasks").LogError(e, "Application setup failed.");
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new {ok=false,error=SetupTasks.SafeError(e)}, SetupTasks.JsonOptions));
         Environment.ExitCode=1;return;
     }
 }
-var builder = WebApplication.CreateBuilder(args);
 if (setupRequest != null) {
     builder.Logging.ClearProviders();
     builder.Configuration.AddInMemoryCollection(new Dictionary<string,string?> {
@@ -46,6 +50,8 @@ if (setupRequest != null) {
     });
 }
 builder.Services.AddControllers().AddJsonOptions(o => o.JsonSerializerOptions.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow);
+builder.Logging.AddProvider(errorLogs);
+builder.Logging.AddFilter<DailyFileLoggerProvider>(null, LogLevel.Warning);
 builder.Services.Configure<ApiBehaviorOptions>(o => o.InvalidModelStateResponseFactory = context => new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState)
 { Status = 400, Title = "validation_failed", Extensions = { ["code"] = "validation_failed", ["traceId"] = context.HttpContext.TraceIdentifier } }));
 builder.Services.AddOpenApi(options => options.AddDocumentTransformer((document, context, cancellationToken) =>
@@ -189,6 +195,7 @@ if (setupRequest != null) {
         var id=await scope.ServiceProvider.GetRequiredService<IBootstrapService>().EnsureSuperAdminAsync(CancellationToken.None);
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new {ok=true,adminId=id},SetupTasks.JsonOptions));
     } catch(Exception e) {
+        app.Logger.LogError(e, "Database setup or upgrade failed.");
         Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(new {ok=false,error=SetupTasks.SafeError(e)},SetupTasks.JsonOptions));
         Environment.ExitCode=1;
     }
@@ -215,6 +222,10 @@ if (builder.Configuration.GetValue<bool>("Bootstrap:Enabled"))
     await scope.ServiceProvider.GetRequiredService<IBootstrapService>().EnsureSuperAdminAsync(CancellationToken.None);
 }
 app.UseExceptionHandler(); app.UseStatusCodePages();
+app.Use(async (context, next) => {
+    using var scope = app.Logger.BeginScope("Request {Method} {Path}; TraceId: {TraceId}", context.Request.Method, context.Request.Path, context.TraceIdentifier);
+    await next(context);
+});
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -228,4 +239,10 @@ if (Directory.Exists(app.Environment.WebRootPath)) app.MapFallback(async context
     await context.Response.SendFileAsync(Path.Combine(app.Environment.WebRootPath,"index.html"));
 });
 app.Run();
+}
+catch (Exception exception)
+{
+    errorLogs.CreateLogger("Program").LogCritical(exception, "Application startup or host failed.");
+    throw;
+}
 public partial class Program;

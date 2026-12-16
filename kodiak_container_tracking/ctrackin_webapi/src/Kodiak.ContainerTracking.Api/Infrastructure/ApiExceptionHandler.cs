@@ -11,6 +11,12 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is OperationCanceledException && context.RequestAborted.IsCancellationRequested)
+        {
+            logger.LogWarning("Request cancelled by client. Path: {Path}; TraceId: {TraceId}", context.Request.Path, context.TraceIdentifier);
+            if (!context.Response.HasStarted) context.Response.StatusCode = 499;
+            return true;
+        }
         var (status, code, detail) = exception switch
         {
             BusinessException e => (e.StatusCode, e.Code, e.Message),
@@ -22,17 +28,30 @@ public sealed class ApiExceptionHandler(IProblemDetailsService problems, ILogger
             DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation } } =>
                 (409, "related_record_conflict", "A related record is unavailable or incompatible."),
             _ when IsTransactionConflict(exception) => (409, "concurrent_change", "A concurrent change occurred. Reload and retry."),
+            BadHttpRequestException e => (e.StatusCode, "invalid_request", "The request is malformed or exceeds the allowed limits."),
+            TimeoutException or OperationCanceledException => (504, "operation_timeout", "The operation timed out. Please retry."),
+            _ when IsDatabaseUnavailable(exception) => (503, "database_unavailable", "The database is temporarily unavailable. Please retry shortly."),
             _ => (500, "unexpected_error", "An unexpected error occurred.")
         };
-        if (status >= 500) logger.LogError(exception, "Request failed. TraceId: {TraceId}", context.TraceIdentifier);
+        logger.Log(status >= 500 ? LogLevel.Error : LogLevel.Warning, exception,
+            "Request failed. Endpoint: {Endpoint}; Method: {Method}; Path: {Path}; Status: {Status}; Code: {Code}; TraceId: {TraceId}",
+            context.GetEndpoint()?.DisplayName, context.Request.Method, context.Request.Path, status, code, context.TraceIdentifier);
         context.Response.StatusCode = status;
-        return await problems.TryWriteAsync(new ProblemDetailsContext
+        var problem = new ProblemDetails { Status = status, Title = code, Detail = detail,
+            Extensions = { ["code"] = code, ["traceId"] = context.TraceIdentifier } };
+        var written = await problems.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
-            ProblemDetails = new ProblemDetails { Status = status, Title = code, Detail = detail,
-                Extensions = { ["code"] = code, ["traceId"] = context.TraceIdentifier } }
+            ProblemDetails = problem
         });
+        if (!written && !context.Response.HasStarted)
+            await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json", cancellationToken: cancellationToken);
+        return true;
     }
+
+    private static bool IsDatabaseUnavailable(Exception exception) =>
+        exception is NpgsqlException { IsTransient: true }
+        || exception.InnerException is not null && IsDatabaseUnavailable(exception.InnerException);
 
     private static bool IsTransactionConflict(Exception exception) =>
         exception is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected }

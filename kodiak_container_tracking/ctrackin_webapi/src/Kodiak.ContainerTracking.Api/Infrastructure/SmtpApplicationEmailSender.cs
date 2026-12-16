@@ -25,10 +25,11 @@ public sealed class SmtpApplicationEmailSender(EmailSettingsService settings,ILo
             await smtp.ConnectAsync(options.Host,options.Port,options.Security=="SslOnConnect"?SecureSocketOptions.SslOnConnect:SecureSocketOptions.StartTls,timeout.Token);
             if(!string.IsNullOrWhiteSpace(options.UserName))await smtp.AuthenticateAsync(options.UserName,options.Password,timeout.Token);
             await smtp.SendAsync(message,timeout.Token);
-            try{await smtp.DisconnectAsync(true,timeout.Token);}catch{ /* SMTP already accepted the message. */ }
+            try{await smtp.DisconnectAsync(true,timeout.Token);}catch(Exception e) when(e is not OutOfMemoryException){logger.LogWarning(e,"SMTP disconnect failed after the server accepted the email.");}
             return new(true,"Email was sent.","Sent");
-        }catch(Exception e) when(e is not OutOfMemoryException){
-            logger.LogWarning("Application email was not delivered. Failure type: {FailureType}. Message contents and credentials are excluded.",e.GetType().Name);
+        }catch(OperationCanceledException) when(ct.IsCancellationRequested){throw;}
+        catch(Exception e) when(e is not OutOfMemoryException){
+            logger.LogError(e,"Application email was not delivered during SMTP configuration, connection, authentication or sending.");
             return new(false,"Email could not be delivered. Check the application SMTP settings and retry.","Failed");
         }
     }

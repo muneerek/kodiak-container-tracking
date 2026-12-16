@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 namespace Kodiak.ContainerTracking.Api.Infrastructure;
 
-public sealed class LoginEmailDelivery(TrackingDbContext db,IDataProtectionProvider protection,ICredentialMailer mailer,IEmployeeCredentialMailer employeeMailer,ICurrentActor actor,TechnicalAccountAccess access):ILoginEmailQueue
+public sealed class LoginEmailDelivery(TrackingDbContext db,IDataProtectionProvider protection,ICredentialMailer mailer,IEmployeeCredentialMailer employeeMailer,ICurrentActor actor,TechnicalAccountAccess access,ILogger<LoginEmailDelivery> logger):ILoginEmailQueue
 {
     private readonly IDataProtector protector=protection.CreateProtector("Kodiak.Consignee.LoginEmail.v1");
     public async Task EnqueueAsync(ApplicationUser user,string password,CancellationToken ct){
@@ -42,12 +42,13 @@ public sealed class LoginEmailDelivery(TrackingDbContext db,IDataProtectionProvi
         };
         db.EmailHistory.Add(history);
         string password;
-        try{password=protector.Unprotect(row.ProtectedPassword);}catch(CryptographicException){row.Status="Failed";row.Message="Email credentials could not be opened. Reset the password to prepare a new email.";row.ProtectedPassword=null;row.Version++;history.Status="Failed";history.Message=row.Message;history.CompletedOn=DateTime.UtcNow;await db.SaveChangesAsync(ct);return new(false,row.Message,"Failed");}
+        try{password=protector.Unprotect(row.ProtectedPassword);}catch(CryptographicException e){logger.LogError(e,"Queued email credentials could not be decrypted for account {UserId}.",userId);row.Status="Failed";row.Message="Email credentials could not be opened. Reset the password to prepare a new email.";row.ProtectedPassword=null;row.Version++;history.Status="Failed";history.Message=row.Message;history.CompletedOn=DateTime.UtcNow;await db.SaveChangesAsync(ct);return new(false,row.Message,"Failed");}
         row.LeaseUntil=DateTimeOffset.UtcNow.AddMinutes(2);row.LastAttemptOn=DateTimeOffset.UtcNow;row.Attempts++;row.Version++;
         await db.SaveChangesAsync(ct); // A concurrency token prevents simultaneous resend attempts.
         EmailDelivery result;
         try{result=string.IsNullOrWhiteSpace(company.EmailId)?new(false,"Login saved. Add an email address to the linked record, then resend.","Pending"):await (type==PartyType.Employee?(ICredentialMailer)employeeMailer:mailer).SendAsync(company.EmailId!,company is Employee person?string.Join(" ",new[]{person.FirstName,person.LastName}.Where(x=>!string.IsNullOrWhiteSpace(x))):company.Name,row.User.UserName,password,ct);}
-        catch(Exception e) when(e is not OutOfMemoryException){result=new(false,"Login saved. Email could not be delivered; check email settings and retry.","Failed");}
+        catch(OperationCanceledException e) when(ct.IsCancellationRequested){logger.LogWarning(e,"Login email attempt cancelled for account {UserId}; delivery may be uncertain.",userId);result=new(false,"Email attempt was cancelled. Check delivery before retrying.","Failed");}
+        catch(Exception e) when(e is not OutOfMemoryException){logger.LogError(e,"Login email delivery failed for account {UserId}.",userId);result=new(false,"Login saved. Email could not be delivered; check email settings and retry.","Failed");}
         row.Status=result.Sent?"Sent":result.Status=="Pending"?"Pending":"Failed";row.Message=result.Message;row.LeaseUntil=null;row.SentOn=result.Sent?DateTimeOffset.UtcNow:null;row.Version++;
         if(result.Sent)row.ProtectedPassword=null;
         history.Status=result.Sent ? "Sent" : "Failed";

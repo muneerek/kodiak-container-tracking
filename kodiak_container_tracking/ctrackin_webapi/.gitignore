@@ -1,8 +1,10 @@
 **/bin/
 **/obj/
 .vs/
+**/Logs/
 TestResults/
 .env
 appsettings.Local.json
 **/App_Data/Photos/
 **/App_Data/ContainerAttachments/
+.artifacts-logging/

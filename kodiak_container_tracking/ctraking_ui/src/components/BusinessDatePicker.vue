@@ -4,7 +4,7 @@ import flatpickr from 'flatpickr';
 import 'flatpickr/dist/flatpickr.css';
 import {CalendarDays} from 'lucide-vue-next';
 defineOptions({inheritAttrs:false});
-const props=defineProps({modelValue:String,min:String,max:String,time:Boolean});
+const props=defineProps({modelValue:String,min:String,max:String,time:Boolean,displayFormat:String});
 const emit=defineEmits(['update:modelValue']);
 const input=ref(null),host=ref(null);let picker;
 const boundary=value=>value?flatpickr.parseDate(value,'Y-m-d'):undefined;
@@ -13,7 +13,7 @@ function syncValue(){if(!picker)return;picker.setDate(props.modelValue||'',false
 onMounted(()=>{
  picker=flatpickr(input.value,{
   appendTo:host.value,disableMobile:true,allowInput:true,
-  dateFormat:props.time?'d M Y, H:i':'d M Y',enableTime:props.time,time_24hr:true,
+  dateFormat:props.displayFormat||(props.time?'d M Y, H:i':'d M Y'),enableTime:props.time,time_24hr:true,
   minuteIncrement:1,minDate:boundary(props.min),maxDate:boundary(props.max),
   locale:{firstDayOfWeek:1},ariaDateFormat:'l, j F Y',
   onChange(dates){emit('update:modelValue',dates.length?picker.formatDate(dates[0],storageFormat()):'');},
