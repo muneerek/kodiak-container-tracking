@@ -6,5 +6,7 @@ test-results/
 tmp/pdfs/
 .vs/
 output/
+/deliverables/
 *.csproj.user
-/docs/WhatsApp Video 2026-09-28 at 9.56.47 PM.mp4
+/docs/*
+!/docs/.gitkeep

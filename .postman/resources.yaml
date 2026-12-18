@@ -1,0 +1,7 @@
+# Use this workspace to collaborate
+workspace:
+  id: 41f663fc-844d-4cb8-b0c7-0b5793dbe6d5
+
+localResources:
+  specs:
+    - ../kodiak_container_tracking/ctrackin_webapi/src/Kodiak.ContainerTracking.Api/obj/Debug/net10.0/EndpointInfo/Kodiak.ContainerTracking.Api.json
